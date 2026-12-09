@@ -52,9 +52,9 @@ Or use the plugin system of your agent:
 
 ## Use
 
-1. Open your app's repository in your agent.
-2. Commit or stash your changes, so you can review the diff.
-3. Ask: **"Set up Digia Engage"**, or run `/setup-digia-engage`.
+1. Open your app's repository in your agent. Uncommitted changes are fine: the skill leaves them
+   as they are, and ends with a table of every file it changed.
+2. Ask: **"Set up Digia Engage"**, or run `/setup-digia-engage`.
 
 | Your app | What the skill does |
 |---|---|
