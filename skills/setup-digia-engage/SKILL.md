@@ -7,16 +7,23 @@ description: Integrate the Digia Engage SDK into a React Native, Flutter, Androi
 
 The **Check** table in the stack reference defines what a correct integration is.
 
-## 1. Guard the working tree
+## 1. Note the working tree
 
-Run `git status --porcelain` in the app root. Ignore untracked agent skill folders, such as
-`.agents/`, `.claude/skills/`, `.cursor/skills/` and `.windsurf/skills/`. Installing this skill
-can create them. Tell the user they can commit them or add them to `.gitignore`.
+Run `git status --porcelain` in the app root and keep its output as the starting state. Do not
+stop or ask the user to commit or stash. Uncommitted changes are normal, and installing this skill
+adds its own files to the app, for example `.agents/`, `.claude/skills/`, `.cursor/skills/` or a
+folder that holds this `SKILL.md`.
 
-- Other output: stop. Ask the user to commit or stash, then wait.
-- No Git repository: tell the user that you cannot show a clean diff, and ask to continue.
+- Never edit, revert or stage a file from the starting state, unless the integration has to change
+  it, such as the app's entry file. Then keep the user's changes, add yours, and list the file under
+  **Already had uncommitted changes** in the summary.
+- Never edit the skill's own files.
+- No Git repository: tell the user that the summary is the only record of your changes, and
+  continue.
 
-Done when the tree is clean, or the user has said to continue.
+At the end, the files you changed are the ones that differ from the starting state.
+
+Done when the starting state is recorded.
 
 ## 2. Detect the stack and the CEP
 
@@ -48,13 +55,19 @@ Ask the user, in one prompt. Use your question tool if you have one (for example
   and **Digia with CleverTap**, **MoEngage** or **WebEngage**. The
   app already calls `Digia.initialize`: mark the setup it uses now as current.
 - The Digia API key, if they have one. They can skip it and add it later.
+- Whether they want gamification: games in campaigns and a "My rewards" page. **Yes** or **No**,
+  default **No**. Ask it this way, as a choice. Do not ask whether it is turned on: that is an
+  account setting in the Digia Engage Dashboard, and the same API key works either way. The app
+  already calls `Digia.openRewards`: mark **Yes** as current.
 
-Read the stack reference and [shared.md](references/shared.md) now. Done when stack and CEP are both known.
+Read the stack reference and [shared.md](references/shared.md) now. Done when the stack, the CEP
+and the gamification answer are known.
 
 ## 3. Load the rules
 
 From the **Check** table in the stack reference, keep the rules whose CEP column is `all` or
-names this CEP. For `dmc`, also keep the rules marked `dmc`.
+names this CEP. For `dmc`, also keep the rules marked `dmc`. If the user chose gamification, also
+keep the rules marked `gamification`.
 
 Done when you hold the list of applicable rule IDs.
 
@@ -78,14 +91,15 @@ Follow the stack reference, section by section, for this CEP:
    reference says.
 5. For `digia` and `dmc`, add events and user attributes as **Digia-managed campaigns** in the
    stack reference says.
-6. Match the app's existing code style, entry points and navigation library.
-7. Add a short comment, one or two lines, at each change in the app's code. Say why the change is
+6. If the user chose gamification, add **Gamification** from the stack reference.
+7. Match the app's existing code style, entry points and navigation library.
+8. Add a short comment, one or two lines, at each change in the app's code. Say why the change is
    there, for example `// Digia Engage: shows in-app campaigns on top of the app.` Skip files that
    do not allow comments, such as JSON.
-8. Do not change the version of a package that the app already has. If Digia needs a different
+9. Do not change the version of a package that the app already has. If Digia needs a different
    version: Flutter, add a `dependency_overrides` entry as `flutter.md` says, and list each
    override in the summary; other stacks, tell the user and change nothing without consent.
-9. Run the static check: `flutter analyze` for Flutter, `npx tsc --noEmit` for React Native when
+10. Run the static check: `flutter analyze` for Flutter, `npx tsc --noEmit` for React Native when
    the app has `tsconfig.json`. Native Android and iOS have no fast check without a build: read
    the diff again instead. If an error comes from your change or an override, do not change
    unrelated app code to fix it. Tell the user each problem and its cause, for example a
@@ -93,24 +107,11 @@ Follow the stack reference, section by section, for this CEP:
 
 Do not build the app. A build can need signing, native tools or secrets that only the user has.
 
-Show a short summary with these parts. Leave out a part that has nothing in it:
-
-- **Files changed**: each file, and why.
-- **Anchors and slots**: each key and where it is.
-- **Events and attributes**: each `trackEvent` and `setUserAttributes` call you added, its file,
-  and the analytics call it mirrors.
-- **Dependency overrides**: one line each, `<package>: app has <version>, Digia needs
-  <version>, overridden to <version>`, and why Digia needs it, for example "digia_engage 2.3.0
-  needs connectivity_plus 6 or 7". Say that the override can break code that uses the old version.
-- **Static check**: each error or warning that your change or an override causes, with its file,
-  the cause and a fix, for example "`lib/splash.dart:12` — `precachePicture` was removed in
-  flutter_svg 2, which the override brings in. Fix: use the flutter_svg 2 API." An error in a
-  file you did not change, with no overridden package, was likely there before: say so.
-- **API key**: if you wrote `digia_xxx`, say where to put the real key.
+Keep a note of each change as you make it: the file, what you added, and why. Step 7 reports it.
 
 Then run step 6 on the result.
 
-Done when the diff summary is shown.
+Done when every section of the stack reference that applies is done.
 
 ## 6. Check
 
@@ -138,8 +139,8 @@ If the source has no anchor or slot, recommend **Anchors and slots** from the st
 Ask the user if they want help to build the app. On yes, use the command in **Build** in the stack
 reference. Fix the errors that your changes cause. Tell the user about the other errors.
 
-End with the next steps: run a live test from the Digia Engage Dashboard, and open SDK Debug
-Settings on the device. The screen opens in debug builds only:
+Prepare the next steps for the summary in step 7: run a live test from the Digia Engage Dashboard,
+and open SDK Debug Settings on the device. The screen opens in debug builds only:
 
 - Android: `adb shell am start -a android.intent.action.VIEW -d "digia-engage://_digia/debug-settings" <package>`
 - iOS Simulator: `xcrun simctl openurl booted "digia-engage://_digia/debug-settings"`
@@ -159,8 +160,16 @@ Also give the steps that apply to this setup:
   first app release with Digia Engage, or later. Older app versions cannot show the campaign.
 - **Own popups**: if the app shows its own popups or a payment flow, use
   `Digia.setCampaignsSuppressed`, as **More options** in the stack reference says.
-- **User hash**: if the team connects data or turns on **Settings → User verification**, pass
-  `userHash`, as **Identity** in the stack reference says.
+- **User hash**: if the team connects data or turns on **Project settings → User verification**, pass
+  `userHash`, as **Identity** in the stack reference says. With gamification, see the next item.
+- **Gamification**: it is turned on per account in the Digia Engage Dashboard. The same API key
+  works with it on or off. If it is not on for the account yet, ask Digia to turn it on; until
+  then, no game shows. Hand the backend team the **Server side** list in
+  [shared.md](references/shared.md#gamification): the `userHash`, the webhooks with their
+  signature check, and the reward used callback. Keep **Project settings → User verification**
+  on: with it off, any user ID can claim rewards. Reward links into the app use the app's own
+  scheme. With a CEP, the campaign team connects each CEP campaign to its Digia campaign with
+  `digia_campaign_key`. Test plays do not show on the rewards page.
 - **Names to share**: give the campaign team the screen names, events and their properties, user
   attributes, anchor keys and slot keys.
 
@@ -171,3 +180,42 @@ from the Digia project that has the campaign. For the log lines that explain a m
 see [shared.md](references/shared.md#debug-log-lines).
 
 Done when every applicable rule has a result and the report is shown.
+
+## 7. Report what you did
+
+Always end with this summary, also on the **Check** path. It is the user's record of the run. Leave
+out a part that has nothing in it, except **Changes**.
+
+**Changes**: one table row for each file you created or edited, in this run, including fixes from
+step 6:
+
+| File | Change | Why |
+|---|---|---|
+| `package.json` | Added `@digia-engage/core` | Digia Engage SDK |
+| `App.tsx` | `Digia.initialize`, `<DigiaHost />` | Starts Digia and shows campaigns over the app |
+| `src/analytics.ts` | `Digia.trackEvent` in `track()` | Digia-managed campaigns trigger on app events |
+
+No file changed: write "No files changed." Build the list from your notes, then compare
+`git status --porcelain` with the starting state from step 1 to catch any file you missed.
+
+Then these parts:
+
+- **Already had uncommitted changes**: each file from step 1's starting state that you also
+  edited. The user's changes and yours are mixed in it.
+- **Anchors and slots**: each key and where it is.
+- **Events and attributes**: each `trackEvent` and `setUserAttributes` call you added, its file,
+  and the analytics call it mirrors.
+- **Gamification**: where the rewards entry is, and where the app gets `userHash` from its
+  server, or that the server side is still to do.
+- **Dependency overrides**: one line each, `<package>: app has <version>, Digia needs
+  <version>, overridden to <version>`, and why Digia needs it, for example "digia_engage 2.4.1
+  needs connectivity_plus 6 or 7". Say that the override can break code that uses the old version.
+- **Static check**: each error or warning that your change or an override causes, with its file,
+  the cause and a fix, for example "`lib/splash.dart:12` — `precachePicture` was removed in
+  flutter_svg 2, which the override brings in. Fix: use the flutter_svg 2 API." An error in a
+  file you did not change, with no overridden package, was likely there before: say so.
+- **Check result**: `<n> pass · <n> warn · <n> fail`, and each fail still open.
+- **API key**: if you wrote `digia_xxx`, say where to put the real key.
+- **Next steps**: the list from step 6.
+
+Done when the summary is shown.

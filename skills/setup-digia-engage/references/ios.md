@@ -193,9 +193,9 @@ launches. Logout clears everything about the previous user, inline content inclu
 
 ### User hash
 
-Only if the team connects data (PostHog, Segment, Google Analytics) or turns on **Settings → User
+Only if the team connects data (PostHog, Segment, Google Analytics) or turns on **Project settings → User
 verification** in the Digia Engage Dashboard. Otherwise skip it. The app's server signs the user
-ID with the secret from **Settings → User verification** (HMAC-SHA256, as lowercase hex) and sends
+ID with the secret from **Project settings → User verification** (HMAC-SHA256, as lowercase hex) and sends
 it to the app, for example in the login response. Never put the secret in the app. Pass it with
 the user ID:
 
@@ -276,6 +276,33 @@ Values are `String`, number, `Bool` or `[String]`. Send dates as ISO 8601 string
 fields that are nil. Calls merge. `setUserAttributes` needs `setUserId` first.
 `Digia.clearUserId()` clears them.
 
+## Gamification
+
+Only if the user chose gamification in step 2. The facts behind these steps, the version floor and
+the OS floor are in [shared.md](shared.md#gamification). The floating entry and the teaser need no
+code. Games and the rewards page show only on iOS 17 and later.
+
+**Identity is required.** Add **Identity** and **User hash**, even if neither was needed before.
+With **Project settings → User verification** on, a call without the right hash gets no games
+and an empty rewards page.
+
+**Rewards entry.** Where the app has a profile or account menu, add a "My rewards" item that opens
+the rewards page:
+
+```swift
+Digia.openRewards()
+```
+
+Call it on the main actor. It opens over the top-most view controller, and does nothing below
+iOS 17. Ask the user where the entry goes if the app has no such menu.
+
+**Reward links.** A reward's button follows its link. To route those links through the app's own
+navigation, add `actionHandlers` to `DigiaConfig` (deep links and web links). Add it only when the
+user asks. To open the rewards page from a link, see **Rewards page** in
+[shared.md](shared.md#gamification). The **Debug deeplink** code below passes only the debug link
+to `handleDeepLink`: drop its `isDebugSettingsDeepLink` guard so the rewards link reaches it too.
+`handleDeepLink` returns `false` for a link that is not Digia's. Add it only when the user asks.
+
 ## Debug deeplink
 
 Add a `CFBundleURLTypes` entry with `digia-engage` in `CFBundleURLSchemes` to `Info.plist`. Route
@@ -300,11 +327,11 @@ Get `topViewController` with the app's own helper. UIKit: call
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| IO-01 | Core and CEP plugin added | fail | all | in `Package.swift`, `project.pbxproj` or `Podfile`: the `DigiaEngage` core at 4.4.0 or later, and the CEP plugin package or pod unless the CEP is `digia` | Add **Dependencies**. |
+| IO-01 | Core and CEP plugin added | fail | all | in `Package.swift`, `project.pbxproj` or `Podfile`: the `DigiaEngage` core at 4.4.0 or later (4.5.0 or later for UIKit), and the CEP plugin package or pod unless the CEP is `digia` | Add **Dependencies**. |
 | IO-02 | Initialized at launch | fail | all | `Digia.initialize(` in the app launch code | Add **Initialize and register**. |
 | IO-03 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
 | IO-04 | One plugin registered, after the CEP SDK start | fail | clevertap, moengage, webengage | exactly one `Digia.register(`, after the CEP start call, either side of `Digia.initialize(` | Add the call from **Initialize and register**. |
-| IO-05 | Host present | fail | all | exactly one of: `DigiaHost` (SwiftUI) or `Digia.attach(to:` (UIKit), with a plain root view controller | Add **Host**. |
+| IO-05 | Host present | fail | all | exactly one of: `DigiaHost` (SwiftUI), or `Digia.attach(to:`, `DigiaHostViewController` or `DigiaHostView` (UIKit), with a plain root view controller for `attach(to:` | Add **Host**. |
 | IO-06 | Screen tracking | fail | all | `Digia.setCurrentScreen(` or `digiaScreen(` | Add **Screen tracking**. |
 | IO-07 | Identity | warn | all | `Digia.setUserId(` and `Digia.clearUserId(` | Add **Identity**. |
 | IO-08 | Deployment target | warn | all | `IPHONEOS_DEPLOYMENT_TARGET` at 17.0 or above; it must be at least 15.0, or the build fails | Raise it to the minimum, and tell the user that devices below iOS 17 show no campaigns. |
@@ -317,3 +344,6 @@ Get `topViewController` with the app's own helper. UIKit: call
 | IO-16 | Digia spec repo | fail | all | with a `Podfile`: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at its top | Add the lines from **Dependencies** and run `pod install --repo-update`. |
 | IO-17 | WebEngage delegate passed | fail | webengage | `notificationDelegate: DigiaWebEngagePlugin.notificationDelegate` in the WebEngage `didFinishLaunchingWithOptions` call | Add the **WebEngage** step. |
 | IO-18 | WebEngage plugin registered early | warn | webengage | `Digia.register(DigiaWebEngagePlugin())` in the same launch method as the WebEngage start, right after it | Move the call as the **WebEngage** step says. |
+| IO-19 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash:` | Add **User hash**. If the server does not send a hash yet, tell the user. |
+| IO-20 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
+| IO-21 | Core has gamification | fail | gamification | the `DigiaEngage` core at 4.6.0 or later | Tell the user the version needed; change it only with their consent. |

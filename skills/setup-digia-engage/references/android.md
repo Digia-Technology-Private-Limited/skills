@@ -92,8 +92,10 @@ If the app has no `Application` class, create one and set `android:name` on `<ap
 - WebEngage: start WebEngage in the `Application` class as its own docs say, then register. The
   plugin sets up the WebEngage in-app callback itself: add no callback. `engage-webengage` brings
   `com.webengage:android-sdk` 5.1.x and rejects 5.2.0 and later, which fail DEX merging with the
-  core. If the app pins WebEngage 5.2.0 or later, tell the user and follow the docs'
-  dependency-conflicts page, with their consent.
+  core. If the app pins WebEngage 5.2.0 or later, tell the user that the plugin needs 5.1.x. With
+  their consent, change the app's `com.webengage:android-sdk` version to the latest 5.1.x, in the
+  Gradle file or the version catalog that declares it. Do not force it with a
+  `resolutionStrategy`.
 
 ## Host
 
@@ -183,9 +185,9 @@ launches. Logout clears everything about the previous user, inline content inclu
 
 ### User hash
 
-Only if the team connects data (PostHog, Segment, Google Analytics) or turns on **Settings → User
+Only if the team connects data (PostHog, Segment, Google Analytics) or turns on **Project settings → User
 verification** in the Digia Engage Dashboard. Otherwise skip it. The app's server signs the user
-ID with the secret from **Settings → User verification** (HMAC-SHA256, as lowercase hex) and sends
+ID with the secret from **Project settings → User verification** (HMAC-SHA256, as lowercase hex) and sends
 it to the app, for example in the login response. Never put the secret in the app. Pass it with
 the user ID:
 
@@ -269,6 +271,33 @@ Values are `String`, number, `Boolean` or `List<String>`. Send dates as ISO 8601
 out fields that are null. Calls merge. `setUserAttributes` needs `setUserId` first.
 `Digia.clearUserId()` clears them.
 
+## Gamification
+
+Only if the user chose gamification in step 2. The facts behind these steps, the version floor and
+the OS floor are in [shared.md](shared.md#gamification). The floating entry and the teaser need no
+code. Games and the rewards page show on Android 8.0 (API 26) and later; below that, they do
+nothing. `minSdk` stays 24.
+
+**Identity is required.** Add **Identity** and **User hash**, even if neither was needed before.
+With **Project settings → User verification** on, a call without the right hash gets no games
+and an empty rewards page.
+
+**Rewards entry.** Where the app has a profile or account menu, add a "My rewards" item that opens
+the rewards page:
+
+```kotlin
+Digia.openRewards(context)
+```
+
+Pass an Activity. Another `Context` opens the page in a new task. The SDK declares the screen in
+its own manifest. Ask the user where the entry goes if the app has no such menu.
+
+**Reward links.** A reward's button follows its link. To route those links through the app's own
+navigation, add `actionHandlers` to `DigiaConfig` (deep links and web links). Add it only when the
+user asks. To open the rewards page from a link, see **Rewards page** in
+[shared.md](shared.md#gamification): pass the link to `Digia.handleDeepLink(context, uri)` from
+the Activity that receives it. Add it only when the user asks.
+
 ## Debug deeplink
 
 No step. The SDK declares the `digia-engage://_digia/debug-settings` link in its own manifest.
@@ -283,11 +312,11 @@ It opens in debuggable builds only. Test with
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| AN-01 | Core and CEP plugin added | fail | all | `tech.digia:engage` 3.4.1 or later in Gradle files or the version catalog, and `tech.digia:engage-<cep>` unless the CEP is `digia` | Add **Dependencies**. |
+| AN-01 | Core and CEP plugin added | fail | all | `tech.digia:engage` 3.4.1 or later (3.5.0 or later with `Digia.attach(`) in Gradle files or the version catalog, and `tech.digia:engage-<cep>` unless the CEP is `digia` | Add **Dependencies**. |
 | AN-02 | Initialized in `Application.onCreate` | fail | all | `Digia.initialize(` in the class named by `android:name` | Add **Initialize and register**. |
 | AN-03 | Real API key | fail | all | `apiKey =` value is not `digia_xxx` | Put the key from the Digia dashboard. |
 | AN-04 | One plugin registered, after the CEP SDK start | fail | clevertap, moengage, webengage | exactly one `Digia.register(`, after the CEP start call, either side of `Digia.initialize(` | Add the call from **Initialize and register**. |
-| AN-05 | Host present | fail | all | `Digia.attach(` in the class named by `android:name`, or `DigiaHost {` in Compose | Add **Host**. |
+| AN-05 | Host present | fail | all | `Digia.attach(` in the class named by `android:name`, or `DigiaHost` in Compose | Add **Host**. |
 | AN-06 | Screen tracking | fail | all | `DigiaScreen(` or `digiaScreen(` or `Digia.setCurrentScreen(` | Add **Screen tracking**. |
 | AN-07 | Identity | warn | all | `Digia.setUserId(` and `Digia.clearUserId(` | Add **Identity**. |
 | AN-08 | CleverTap native setup | fail | clevertap | `ActivityLifecycleCallback.register(this)` before `super.onCreate()`, or the class extends `CleverTapApplication`; `DigiaCleverTapPlugin.prepareCleverTapCustomTemplates()` in `onCreate` before any `CleverTapAPI` call; account ID in `AndroidManifest.xml` | Add the **CleverTap** step. |
@@ -298,3 +327,6 @@ It opens in debuggable builds only. Test with
 | AN-14 | User attributes sent | warn | digia, dmc | `Digia.setUserAttributes(` | Add **User attributes**. |
 | AN-15 | Selected tab anchored | warn | all | each Compose navigation item with a `DigiaAnchor` and a different selected icon has the same anchor key on both icons | Wrap both icons as **Anchors and slots** says. |
 | AN-16 | WebEngage SDK in range | fail | webengage | no `com.webengage:android-sdk` 5.2.0 or later in Gradle files or the version catalog | Follow the **WebEngage** step. |
+| AN-17 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash =` | Add **User hash**. If the server does not send a hash yet, tell the user. |
+| AN-18 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
+| AN-19 | Core has gamification | fail | gamification | `tech.digia:engage` at 3.6.0 or later | Tell the user the version needed; change it only with their consent. |
