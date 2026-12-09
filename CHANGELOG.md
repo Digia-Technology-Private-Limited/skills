@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.1
+
+Check rules read the code, not the text, from a test run on a real Flutter app.
+
+- Step 6 says how to read **Detect**: a call inside a function the named place calls counts, with
+  the chain as evidence; a function passed as a value (`onTap: Digia.openRewards`) counts; a match
+  in a comment, string, log, test, or a debug-only screen does not.
+- **Versions** in step 6: "N or later" means the lowest version the declared constraint allows, not
+  the lock file. `^2.0.1` fails a 2.4.1 floor even when the lock has 2.4.1. A Digia Engage package
+  below its floor is raised only with the user's consent; no other package changes. AN-01, IO-01,
+  RN-01, FL-01 and the gamification core rules point there, which ends the conflict with step 5.
+- FL-03 accepts `initialize` and `register` in a function `main` calls before `runApp`.
+- New FL-22: the installed Flutter 3.29 and Dart 3.6, from `flutter --version`. An app `sdk:` lower
+  bound below 3.6 is fine.
+- After fixing failed rules, step 6 runs the static check again before checking.
+- Gamification **No** on an app that already has gamification code leaves that code unchanged and
+  says so in the summary.
+
 ## 1.7.0
 
 Gamification on all four stacks, a working-tree check that no longer blocks, and a summary of

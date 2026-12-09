@@ -359,7 +359,7 @@ return `RCTLinkingManager.application(app, open: url, options: options)`.
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| RN-01 | Core package installed | fail | all | `@digia-engage/core` 3.5.0 or later in `package.json` | Install or upgrade it. |
+| RN-01 | Core package installed | fail | all | `@digia-engage/core` 3.5.0 or later in `package.json` | Missing: install it. Below the floor: see **Versions** in step 6 of SKILL.md. |
 | RN-02 | CEP plugin installed | fail | clevertap, moengage, webengage | the plugin package from **Dependencies** in `package.json`; `react-native-moengage`, if present, is 12.6.x to 12.9.x | Install the plugin. |
 | RN-03 | Plugin registered | fail | clevertap, moengage, webengage | a call to `Digia.register(` with a plugin instance, in any form: awaited or not, on its own line, with the plugin in a variable, or chained; before or after `Digia.initialize(` | Add the call from **Initialize and register**. |
 | RN-04 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
@@ -378,4 +378,4 @@ return `RCTLinkingManager.application(app, open: url, options: options)`.
 | RN-21 | Digia spec repo | fail | all | Expo: `@digia-engage/core` in `app.json` `plugins`; React Native CLI: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at the top of `ios/Podfile` | Add the step from **Dependencies** and run `pod install --repo-update`. |
 | RN-22 | User hash passed | fail | gamification | `Digia.setUserId(` with `{ userHash` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | RN-23 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
-| RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at 3.6.0 or later in `package.json` | Tell the user the version needed; change it only with their consent. |
+| RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at 3.6.0 or later in `package.json` | See **Versions** in step 6 of SKILL.md. |

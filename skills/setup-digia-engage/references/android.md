@@ -312,7 +312,7 @@ It opens in debuggable builds only. Test with
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| AN-01 | Core and CEP plugin added | fail | all | `tech.digia:engage` 3.4.1 or later (3.5.0 or later with `Digia.attach(`) in Gradle files or the version catalog, and `tech.digia:engage-<cep>` unless the CEP is `digia` | Add **Dependencies**. |
+| AN-01 | Core and CEP plugin added | fail | all | `tech.digia:engage` 3.4.1 or later (3.5.0 or later with `Digia.attach(`) in Gradle files or the version catalog, and `tech.digia:engage-<cep>` unless the CEP is `digia` | Missing: add **Dependencies**. Below the floor: see **Versions** in step 6 of SKILL.md. |
 | AN-02 | Initialized in `Application.onCreate` | fail | all | `Digia.initialize(` in the class named by `android:name` | Add **Initialize and register**. |
 | AN-03 | Real API key | fail | all | `apiKey =` value is not `digia_xxx` | Put the key from the Digia dashboard. |
 | AN-04 | One plugin registered, after the CEP SDK start | fail | clevertap, moengage, webengage | exactly one `Digia.register(`, after the CEP start call, either side of `Digia.initialize(` | Add the call from **Initialize and register**. |
@@ -329,4 +329,4 @@ It opens in debuggable builds only. Test with
 | AN-16 | WebEngage SDK in range | fail | webengage | no `com.webengage:android-sdk` 5.2.0 or later in Gradle files or the version catalog | Follow the **WebEngage** step. |
 | AN-17 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash =` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | AN-18 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
-| AN-19 | Core has gamification | fail | gamification | `tech.digia:engage` at 3.6.0 or later | Tell the user the version needed; change it only with their consent. |
+| AN-19 | Core has gamification | fail | gamification | `tech.digia:engage` at 3.6.0 or later | See **Versions** in step 6 of SKILL.md. |
