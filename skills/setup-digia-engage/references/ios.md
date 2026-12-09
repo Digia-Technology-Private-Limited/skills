@@ -327,7 +327,7 @@ Get `topViewController` with the app's own helper. UIKit: call
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| IO-01 | Core and CEP plugin added | fail | all | in `Package.swift`, `project.pbxproj` or `Podfile`: the `DigiaEngage` core at 4.4.0 or later (4.5.0 or later for UIKit), and the CEP plugin package or pod unless the CEP is `digia` | Add **Dependencies**. |
+| IO-01 | Core and CEP plugin added | fail | all | in `Package.swift`, `project.pbxproj` or `Podfile`: the `DigiaEngage` core at 4.4.0 or later (4.5.0 or later for UIKit), and the CEP plugin package or pod unless the CEP is `digia` | Missing: add **Dependencies**. Below the floor: see **Versions** in step 6 of SKILL.md. |
 | IO-02 | Initialized at launch | fail | all | `Digia.initialize(` in the app launch code | Add **Initialize and register**. |
 | IO-03 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
 | IO-04 | One plugin registered, after the CEP SDK start | fail | clevertap, moengage, webengage | exactly one `Digia.register(`, after the CEP start call, either side of `Digia.initialize(` | Add the call from **Initialize and register**. |
@@ -346,4 +346,4 @@ Get `topViewController` with the app's own helper. UIKit: call
 | IO-18 | WebEngage plugin registered early | warn | webengage | `Digia.register(DigiaWebEngagePlugin())` in the same launch method as the WebEngage start, right after it | Move the call as the **WebEngage** step says. |
 | IO-19 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash:` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | IO-20 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
-| IO-21 | Core has gamification | fail | gamification | the `DigiaEngage` core at 4.6.0 or later | Tell the user the version needed; change it only with their consent. |
+| IO-21 | Core has gamification | fail | gamification | the `DigiaEngage` core at 4.6.0 or later | See **Versions** in step 6 of SKILL.md. |

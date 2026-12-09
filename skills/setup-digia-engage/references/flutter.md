@@ -446,9 +446,9 @@ app has a `navigatorKey`, use `navigatorKey.currentContext!`.
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| FL-01 | Core package added | fail | all | `digia_engage:` 2.3.0 or later in `pubspec.yaml` | Run **Dependencies**. |
+| FL-01 | Core package added | fail | all | `digia_engage:` 2.3.0 or later in `pubspec.yaml` | Missing: run **Dependencies**. Below the floor: see **Versions** in step 6 of SKILL.md. |
 | FL-02 | CEP plugin and CEP SDK added | fail | clevertap, moengage, webengage | both packages from **Dependencies** in `pubspec.yaml` | Add the pair. |
-| FL-03 | `initialize` started and plugin registered before `runApp` | fail | all | `Digia.initialize(` and `Digia.register(` (if any) in `main`, both before `runApp(`; `register` on either side of `initialize` | Use the order in **Initialize and register**. |
+| FL-03 | `initialize` started and plugin registered before `runApp` | fail | all | `Digia.initialize(` and `Digia.register(` (if any) in `main`, or in a function `main` calls, both before `runApp(`; `register` on either side of `initialize` | Use the order in **Initialize and register**. |
 | FL-04 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
 | FL-05 | One plugin registered | fail | clevertap, moengage, webengage | exactly one `Digia.register(` | Add the call from **Initialize and register**. |
 | FL-15 | No stray plugin | fail | digia | no `Digia.register(` | Remove the call, or ask the user which CEP to use. |
@@ -466,4 +466,5 @@ app has a `navigatorKey`, use `navigatorKey.currentContext!`.
 | FL-14 | MoEngage Glide | fail | moengage | `com.github.bumptech.glide:glide` in `android/app/build.gradle(.kts)` | Add Glide from **MoEngage**. |
 | FL-19 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash:` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | FL-20 | Rewards entry | warn | gamification | `Digia.openRewards` | Add the rewards entry from **Gamification**. |
-| FL-21 | Core has gamification | fail | gamification | `digia_engage:` 2.4.1 or later in `pubspec.yaml` | Tell the user the version needed; change it only with their consent. |
+| FL-21 | Core has gamification | fail | gamification | `digia_engage:` 2.4.1 or later in `pubspec.yaml` | See **Versions** in step 6 of SKILL.md. |
+| FL-22 | Flutter and Dart floor | fail | all | `flutter --version` shows Flutter 3.29 and Dart 3.6 or later. Without Flutter installed: the `environment:` `flutter:` lower bound in `pubspec.yaml` is 3.29 or later, else `warn`. An app `sdk:` lower bound below 3.6 is fine: pub checks the installed SDK | Tell the user to upgrade Flutter; `flutter pub get` fails below 3.29. |

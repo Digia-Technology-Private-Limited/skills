@@ -58,7 +58,8 @@ Ask the user, in one prompt. Use your question tool if you have one (for example
 - Whether they want gamification: games in campaigns and a "My rewards" page. **Yes** or **No**,
   default **No**. Ask it this way, as a choice. Do not ask whether it is turned on: that is an
   account setting in the Digia Engage Dashboard, and the same API key works either way. The app
-  already calls `Digia.openRewards`: mark **Yes** as current.
+  already calls `Digia.openRewards`: mark **Yes** as current. On **No**, leave any gamification
+  code the app already has unchanged, and say so under **Gamification** in the summary.
 
 Read the stack reference and [shared.md](references/shared.md) now. Done when the stack, the CEP
 and the gamification answer are known.
@@ -96,9 +97,10 @@ Follow the stack reference, section by section, for this CEP:
 8. Add a short comment, one or two lines, at each change in the app's code. Say why the change is
    there, for example `// Digia Engage: shows in-app campaigns on top of the app.` Skip files that
    do not allow comments, such as JSON.
-9. Do not change the version of a package that the app already has. If Digia needs a different
-   version: Flutter, add a `dependency_overrides` entry as `flutter.md` says, and list each
-   override in the summary; other stacks, tell the user and change nothing without consent.
+9. Do not change the version of another package that the app already has. If Digia needs a
+   different version: Flutter, add a `dependency_overrides` entry as `flutter.md` says, and list
+   each override in the summary; other stacks, tell the user and change nothing without consent.
+   A Digia Engage package the app already has, below the floor: see **Versions** in step 6.
 10. Run the static check: `flutter analyze` for Flutter, `npx tsc --noEmit` for React Native when
    the app has `tsconfig.json`. Native Android and iOS have no fast check without a build: read
    the diff again instead. If an error comes from your change or an override, do not change
@@ -118,6 +120,24 @@ Done when every section of the stack reference that applies is done.
 Apply every applicable rule. For each rule, search the source with its **Detect** column. Record
 `pass` with `file:line` evidence, or the rule's severity (`fail` or `warn`) when it is not met.
 
+Read **Detect** as the code to find, not as text to grep:
+
+- **Through calls.** A call counts when it runs inside a function that the named place calls
+  before the point the rule names. For example, `main` awaits `AppSetup.start()`, which calls
+  `Digia.initialize`. Give the `file:line` of the Digia call and the chain that reaches it.
+- **References.** A pattern ending in `(` also matches the function passed as a value, such as
+  `onTap: Digia.openRewards`.
+- **Live code only.** A match in a comment, a string, a log message or a test is not evidence.
+  Neither is a call reached only from a debug or developer screen: the rule asks about the app's
+  real flow.
+- **Versions.** "N or later" is about the version the app declares, not the lock file: the lowest
+  version its constraint allows must be N or later. `^2.4.1`, `>=2.4.1`, `2.4.1`, `from: "4.6.0"`
+  and `~> 4.6` meet 2.4.1 or 4.6.0; `^2.0.1` does not, even when the lock file has 2.4.1, because
+  the declared range still allows a version without the feature. Follow a version variable or
+  catalog entry to its value. A Digia Engage package below the floor fails. Fix: tell the user
+  the version needed and raise the constraint to it only with their consent. Change no other
+  package.
+
 Report in chat:
 
 ```
@@ -132,7 +152,8 @@ Digia Engage check — <stack> × <CEP>
 
 List fails first, then warns, then passes. Give the **Fix** for each fail and warn.
 
-If any rule fails, offer to fix them. On yes, apply the fixes and check again.
+If any rule fails, offer to fix them. On yes, apply the fixes, run the static check from step 5
+item 10, and check again.
 
 If the source has no anchor or slot, recommend **Anchors and slots** from the stack reference.
 
