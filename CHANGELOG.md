@@ -2,20 +2,41 @@
 
 ## 1.7.0
 
-Gamification on Android, iOS and React Native, for clients whose Digia project has it turned on.
-Most apps do not, so the skill adds nothing for it unless the user says yes.
+Gamification on all four stacks, a working-tree check that no longer blocks, and a summary of
+changes at the end of every run.
 
-- Step 2 asks whether gamification is on, default No. An app that already calls
-  `Digia.openRewards` is marked Yes. Flutter is not asked: it has no gamification.
-- Each stack reference gets a **Gamification** section: Identity and the user hash become
-  required, and a "My rewards" entry calls `Digia.openRewards`. The floating entry and the teaser
-  need no code.
-- New Check rules marked `gamification`: AN-17 to AN-19, IO-19 to IO-21, RN-22 to RN-24. They cover
-  the user hash, the rewards entry and the core version.
-- `shared.md` gets the gamification facts, with links to the docs: user verification and what a
-  missing hash does, the rewards page, reward link routing and blocked schemes, and the server
-  side to hand to the backend team.
-- The core version with gamification is `TBD` until the SDKs release it.
+- Step 1 no longer stops on uncommitted changes. It records `git status` as the starting state and
+  carries on, so a skill copied into the app's own repo no longer blocks the run. Files that were
+  already changed are left alone; one the integration must touch is listed in the summary.
+- Step 2 asks whether the user wants gamification, Yes or No, default No. It does not ask whether
+  gamification is turned on: that is an account setting in the Digia Engage Dashboard, and the same
+  API key works either way. An app that already calls `Digia.openRewards` is marked Yes.
+- New step 7 reports what the skill did, on the Check path too: a **Changes** table (File, Change,
+  Why), files that already had changes, anchors and slots, events and attributes, gamification,
+  dependency overrides, the static check, Check counts, the API key and the next steps.
+- Each stack reference gets a **Gamification** section: Identity and the user hash become required,
+  and a "My rewards" entry calls `Digia.openRewards`. The floating entry and the teaser need no
+  code. Opening the rewards page from a `<scheme>://_digia/rewards` link through
+  `Digia.handleDeepLink` is added only when the user asks; React Native handles it by itself.
+- New Check rules marked `gamification`: AN-17 to AN-19, IO-19 to IO-21, RN-22 to RN-24, FL-19 to
+  FL-21. They cover the user hash, the rewards entry and the core version.
+- Gamification floors: `tech.digia:engage` 3.6.0, `DigiaEngage` 4.6.0, `@digia-engage/core` 3.6.0,
+  `digia_engage` 2.4.1 (2.4.0 has games, but the dashboard counts Flutter game events only from
+  2.4.1). Games and the rewards page need Android 8.0 (API 26) and iOS 17.
+- `shared.md` gets the gamification facts with links to the docs: user verification
+  (`<setup>/identify-users#verify-your-users`), webhooks, the reward-used callback, reward links,
+  and the blocked link schemes (`javascript`, `vbscript`, `data`, `blob`, `file`, `content`,
+  `about`, `intent`, the same on every stack).
+- Version floors: React Native is 3.5.0, the first release with `trackEvent`, `setUserAttributes`
+  and `userHash` (there is no 3.4.0). AN-01 asks for 3.5.0 with `Digia.attach`, IO-01 for 4.5.0
+  with UIKit, and IO-05 accepts `DigiaHostViewController` and `DigiaHostView`. New integrations use
+  the latest release.
+- Flutter: `flutter pub add digia_engage:^2.4.1`, with the new dependency majors (`webview_flutter`,
+  `http`, `flutter_cache_manager`). Flutter shows campaigns from iOS 15; only games need iOS 17.
+- Expo: `npx expo prebuild --platform ios`, without `--clean`, which wipes hand edits in `ios/`.
+- Android WebEngage 5.2.0 or later: the plugin needs 5.1.x. With consent, the skill sets the
+  latest 5.1.x in the Gradle file or version catalog, never a `resolutionStrategy`.
+- The user hash setting is named **Project settings → User verification**, as in the dashboard.
 
 ## 1.6.0
 

@@ -49,7 +49,8 @@ Details: `https://www.digia.tech/docs/developer/reference/ios-spec-repo/`.
 
 Expo: add `"plugins": ["@digia-engage/core"]` to `app.json` (keep the app's other plugins). It
 adds the spec repo lines to the Podfile at prebuild. The app needs a development build. Run
-`npx expo prebuild --clean --platform ios`, then `cd ios && pod install --repo-update`. If there is
+`npx expo prebuild --platform ios`, then `cd ios && pod install --repo-update`. Do not add `--clean`
+when the app has hand edits in `ios/`: it regenerates the folder and deletes them. If there is
 no `android/` folder, also run `npx expo prebuild`. Put other native edits in a config plugin when
 the app already uses them for native code, so the next prebuild keeps them.
 
@@ -314,9 +315,10 @@ fields that are null or undefined. Calls merge. `setUserAttributes` needs `setUs
 
 ## Gamification
 
-Only if gamification is on for the client's Digia project. The facts behind these steps are in
-[shared.md](shared.md#gamification). The floating entry and the teaser need no code. On iOS, games
-and the rewards page show only on iOS 17 and later.
+Only if the user chose gamification in step 2. The facts behind these steps, the version floor and
+the OS floor are in [shared.md](shared.md#gamification). The floating entry and the teaser need no
+code. Games and the rewards page show on Android 8.0 (API 26) and later,
+and on iOS 17 and later.
 
 **Identity is required.** Add **Identity** and **User hash**, even if neither was needed before.
 With **Project settings → User verification** on, a call without the right hash gets no games
@@ -334,7 +336,9 @@ app has no such menu.
 
 **Reward links.** A reward's button follows its link. To route those links through the app's own
 navigation, add `actionHandlers.deepLink` and `actionHandlers.openURL`. Add them only when the user
-asks.
+asks. The SDK's rewards link, `<scheme>://_digia/rewards`, needs no code: after `initialize`, the
+core listens for incoming links and opens the rewards page for it, as long as the app's scheme is
+registered.
 
 ## Debug deeplink
 
@@ -355,7 +359,7 @@ return `RCTLinkingManager.application(app, open: url, options: options)`.
 
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| RN-01 | Core package installed | fail | all | `@digia-engage/core` 3.4.0 or later in `package.json` | Install or upgrade it. |
+| RN-01 | Core package installed | fail | all | `@digia-engage/core` 3.5.0 or later in `package.json` | Install or upgrade it. |
 | RN-02 | CEP plugin installed | fail | clevertap, moengage, webengage | the plugin package from **Dependencies** in `package.json`; `react-native-moengage`, if present, is 12.6.x to 12.9.x | Install the plugin. |
 | RN-03 | Plugin registered | fail | clevertap, moengage, webengage | a call to `Digia.register(` with a plugin instance, in any form: awaited or not, on its own line, with the plugin in a variable, or chained; before or after `Digia.initialize(` | Add the call from **Initialize and register**. |
 | RN-04 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
@@ -374,4 +378,4 @@ return `RCTLinkingManager.application(app, open: url, options: options)`.
 | RN-21 | Digia spec repo | fail | all | Expo: `@digia-engage/core` in `app.json` `plugins`; React Native CLI: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at the top of `ios/Podfile` | Add the step from **Dependencies** and run `pod install --repo-update`. |
 | RN-22 | User hash passed | fail | gamification | `Digia.setUserId(` with `{ userHash` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | RN-23 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
-| RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at `TBD` or later in `package.json` | Tell the user the version needed; change it only with their consent. |
+| RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at 3.6.0 or later in `package.json` | Tell the user the version needed; change it only with their consent. |

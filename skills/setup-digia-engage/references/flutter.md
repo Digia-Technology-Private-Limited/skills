@@ -8,10 +8,10 @@ from `digia-cep`.
 
 | CEP | Command |
 |---|---|
-| digia | `flutter pub add digia_engage:^2.3.0` |
-| clevertap | `flutter pub add digia_engage:^2.3.0 digia_engage_clevertap:^2.0.0 clevertap_plugin:^3.8.1` |
-| moengage | `flutter pub add digia_engage:^2.3.0 digia_moengage_plugin:^2.0.0 moengage_flutter:^10.5.0` |
-| webengage | `flutter pub add digia_engage:^2.3.0 digia_webengage_plugin:^2.0.0 webengage_flutter:^1.7.0` |
+| digia | `flutter pub add digia_engage:^2.4.1` |
+| clevertap | `flutter pub add digia_engage:^2.4.1 digia_engage_clevertap:^2.0.0 clevertap_plugin:^3.8.1` |
+| moengage | `flutter pub add digia_engage:^2.4.1 digia_moengage_plugin:^2.0.0 moengage_flutter:^10.5.0` |
+| webengage | `flutter pub add digia_engage:^2.4.1 digia_webengage_plugin:^2.0.0 webengage_flutter:^1.7.0` |
 
 `dmc` uses its CEP's packages.
 
@@ -19,9 +19,10 @@ If pub cannot find `digia_engage_clevertap` 2.0.0, stop and tell the user. Do no
 needs `digia_engage` 1.x.
 
 Do not change the version of a package that is already in the app's `pubspec.yaml`. `digia_engage`
-2.3.0 needs these major versions: `flutter_svg` 2, `share_plus` 11, `package_info_plus` 8,
-`carousel_slider` 5, `lottie` 3, `uuid` 4, `connectivity_plus` 6 or 7, `sqflite` 2, and dio 5.9.1
-or later. `connectivity_plus` adds the Android `ACCESS_NETWORK_STATE` permission. If `pub add` fails on one of them, it adds nothing. Then add the Digia lines to
+2.4.1 needs these major versions: `flutter_svg` 2, `share_plus` 11, `package_info_plus` 8,
+`carousel_slider` 5, `lottie` 3, `uuid` 4, `connectivity_plus` 6 or 7, `sqflite` 2, `http` 1,
+`flutter_cache_manager` 3, `webview_flutter` 4, `webview_flutter_android` 3 or 4,
+`webview_flutter_wkwebview` 3 (not 4), and dio 5.9.1 or later. `connectivity_plus` adds the Android `ACCESS_NETWORK_STATE` permission. If `pub add` fails on one of them, it adds nothing. Then add the Digia lines to
 `dependencies` by hand, and add a `dependency_overrides` entry with the version Digia needs, with
 a comment:
 
@@ -51,7 +52,8 @@ end
 `flutter build ios` shows the deployment target error only as a warning. It then prints
 "Encountered error while building for simulator".
 
-Campaigns show from iOS 17: see [shared.md](shared.md#version-floors).
+Campaigns show from iOS 15. Games and the rewards page need iOS 17: see
+[shared.md](shared.md#gamification).
 
 If the app already has the CEP SDK, leave it out of the command, so its version stays. The Digia
 plugins do not support the next major CEP SDK version (`clevertap_plugin` 4, `moengage_flutter` 11,
@@ -379,8 +381,36 @@ Without it, WebEngage renders the Digia campaign itself.
 
 ## Gamification
 
-Flutter has no gamification yet: no games, no rewards page. Add nothing for it. If the user asks,
-tell them it is on Android, iOS and React Native only.
+Only if the user chose gamification in step 2. The facts behind these steps, the version floor and
+the OS floor are in [shared.md](shared.md#gamification). Use `digia_engage` 2.4.1 or later. The
+floating entry and the teaser need no code. Games and the rewards page show on Android 8.0
+(API 26) and later, and on iOS 17 and later.
+
+**Identity is required.** Add **Identity** and **User hash**, even if neither was needed before.
+With **Project settings → User verification** on, a call without the right hash gets no games
+and an empty rewards page.
+
+**Rewards entry.** Where the app has a profile or account menu, add a "My rewards" item that opens
+the rewards page:
+
+```dart
+ListTile(
+  title: const Text('My rewards'),
+  // Digia Engage: opens the rewards page.
+  onTap: Digia.openRewards,
+)
+```
+
+`openRewards` takes no `context`. It uses the navigator from `DigiaNavigatorObserver`, so **Host
+and screen tracking** must be in place. Ask the user where the entry goes if the app has no such
+menu.
+
+**Reward links.** A reward's button follows its link. To route those links through the app's own
+navigation, add `actionHandlers: DigiaActionHandlers(deepLink: ..., openURL: ...)` to
+`DigiaConfig`. Add it only when the user asks. To open the rewards page from a link, see
+**Rewards page** in [shared.md](shared.md#gamification): where `app_links`, `uni_links` or
+`go_router` handles incoming URLs, call `if (Digia.handleDeepLink(uri)) return;` first. Add it
+only when the user asks.
 
 ## Debug deeplink
 
@@ -434,3 +464,6 @@ app has a `navigatorKey`, use `navigatorKey.currentContext!`.
 | FL-12 | iOS debug deeplink scheme | warn | all | `digia-engage` in `ios/Runner/Info.plist` `CFBundleURLSchemes` | Add **Debug deeplink**. |
 | FL-13 | iOS deployment target | fail | all | `platform :ios, '15.0'` or later in `ios/Podfile` | Add the iOS step in **Dependencies**. |
 | FL-14 | MoEngage Glide | fail | moengage | `com.github.bumptech.glide:glide` in `android/app/build.gradle(.kts)` | Add Glide from **MoEngage**. |
+| FL-19 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash:` | Add **User hash**. If the server does not send a hash yet, tell the user. |
+| FL-20 | Rewards entry | warn | gamification | `Digia.openRewards` | Add the rewards entry from **Gamification**. |
+| FL-21 | Core has gamification | fail | gamification | `digia_engage:` 2.4.1 or later in `pubspec.yaml` | Tell the user the version needed; change it only with their consent. |
