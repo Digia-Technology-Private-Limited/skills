@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.7.2
+
+One place for version floors and shared behaviour, and two fixes.
+
+- Fix: the iOS install snippets pinned `from: "4.4.0"` and `~> 4.4`, below the 4.5.0 floor a UIKit
+  app needs, so following them failed IO-01. They now take the latest tag.
+- Fix: the README no longer asks you to commit or stash first, which contradicted step 1.
+  Uncommitted changes are fine.
+- **Version floors** in `shared.md` is now the only table of Digia Engage floors, one column per
+  stack, with **Reading a floor** and **Below the floor** moved there from step 6. Check rules and
+  prose name a row (**Core**, **Views host**, **Gamification**, **Toolchain**, **Build target**,
+  **iOS campaigns show on**, **Games and rewards page show on**); only install code holds a number.
+- The behaviour shared by every stack (docs, call order, screen names, anchor and slot keys,
+  identity, user hash, suppression, Digia-managed events and attributes, gamification) now lives
+  once in `shared.md`, under the same heading as the stack section. Stack references hold the code
+  and stack-specific exceptions.
+- **User hash** reads the same on every stack. React Native and Flutter now also say that only the
+  server computes it, and to keep the call without it when the server sends none yet.
+- Flutter **Dependencies** is one `flutter pub add` command plus the CEP packages per CEP.
+
 ## 1.7.1
 
 Check rules read the code, not the text, from a test run on a real Flutter app.

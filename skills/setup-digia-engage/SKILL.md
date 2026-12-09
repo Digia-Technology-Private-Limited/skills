@@ -81,7 +81,8 @@ Search the source for the Digia core package and a `Digia.initialize` call.
 
 ## 5. Integrate
 
-Follow the stack reference, section by section, for this CEP:
+Follow the stack reference, section by section, for this CEP. Each stack section gives the code;
+the [shared.md](references/shared.md) section with the same heading gives the behaviour:
 
 1. Add the dependencies as the stack reference says, at the versions it gives or from the source
    it names. The stack reference is the authority for code.
@@ -100,7 +101,8 @@ Follow the stack reference, section by section, for this CEP:
 9. Do not change the version of another package that the app already has. If Digia needs a
    different version: Flutter, add a `dependency_overrides` entry as `flutter.md` says, and list
    each override in the summary; other stacks, tell the user and change nothing without consent.
-   A Digia Engage package the app already has, below the floor: see **Versions** in step 6.
+   A Digia Engage package the app already has, below its floor: see **Below the floor** in
+   [shared.md](references/shared.md#version-floors).
 10. Run the static check: `flutter analyze` for Flutter, `npx tsc --noEmit` for React Native when
    the app has `tsconfig.json`. Native Android and iOS have no fast check without a build: read
    the diff again instead. If an error comes from your change or an override, do not change
@@ -130,13 +132,8 @@ Read **Detect** as the code to find, not as text to grep:
 - **Live code only.** A match in a comment, a string, a log message or a test is not evidence.
   Neither is a call reached only from a debug or developer screen: the rule asks about the app's
   real flow.
-- **Versions.** "N or later" is about the version the app declares, not the lock file: the lowest
-  version its constraint allows must be N or later. `^2.4.1`, `>=2.4.1`, `2.4.1`, `from: "4.6.0"`
-  and `~> 4.6` meet 2.4.1 or 4.6.0; `^2.0.1` does not, even when the lock file has 2.4.1, because
-  the declared range still allows a version without the feature. Follow a version variable or
-  catalog entry to its value. A Digia Engage package below the floor fails. Fix: tell the user
-  the version needed and raise the constraint to it only with their consent. Change no other
-  package.
+- **Versions.** A rule that names a floor compares as **Reading a floor** in
+  [shared.md](references/shared.md#version-floors) says.
 
 Report in chat:
 

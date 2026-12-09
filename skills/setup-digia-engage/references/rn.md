@@ -1,12 +1,11 @@
 # React Native
 
-Docs: `https://www.digia.tech/docs/developer/<setup>`: `digia-cep` for `digia`, `clevertap`,
-`moengage` or `webengage`. For `dmc`, follow the CEP's page, plus the events and user attributes
-from `digia-cep`.
-Get the latest versions with `npm view <package> version`. `@digia-engage/core` and the app must
-meet the floors in [shared.md](shared.md#version-floors).
+The code for each step. The section with the same heading in [shared.md](shared.md) holds the
+behaviour and the version floors: read it first.
 
 ## Dependencies
+
+Get the latest versions with `npm view <package> version`.
 
 | CEP | Packages |
 |---|---|
@@ -57,7 +56,7 @@ the app already uses them for native code, so the next prebuild keeps them.
 ## Initialize and register
 
 Put this in the app's startup code, once. With no such place, use a `useEffect` in the root
-component. Register the plugin, then initialize Digia, as [shared.md](shared.md#call-order) says:
+component:
 
 ```tsx
 import { useEffect } from 'react';
@@ -91,7 +90,7 @@ Optional config fields:
 | webengage | `await Digia.register(new DigiaWebEngagePlugin())` from `@digia-engage/webengage` |
 
 The plugins take no arguments. An older integration that passes a client, such as
-`createCleverTapClient(CleverTap)` or `{ moEngage: ReactMoE }`, must drop it. Register one plugin. With `dmc`, register its CEP's plugin. With `digia`, register no plugin.
+`createCleverTapClient(CleverTap)` or `{ moEngage: ReactMoE }`, must drop it.
 
 ## Host
 
@@ -106,8 +105,7 @@ Expo Router: `<Stack />` then `<DigiaHost />` in the root `_layout`.
 
 ## Screen tracking
 
-Report each screen when it gains focus. The names must match the screen names in the Digia
-dashboard, case included.
+Report each screen when it gains focus:
 
 ```ts
 useFocusEffect(useCallback(() => { Digia.setCurrentScreen('home'); }, []));
@@ -131,12 +129,9 @@ the visible screen changes.
 
 ## Anchors and slots
 
-An anchor marks the view that a tooltip or spotlight points at. A slot shows inline content
-(banner, card, story). Import both from
-`@digia-engage/core`.
+Import `DigiaAnchorView` and `DigiaSlotView` from `@digia-engage/core`.
 
-Anchors: by default, wrap the icon of each bottom tab. Make the key from the tab name, in
-snake_case. Wrap everything `tabBarIcon` returns, so the focused and unfocused icons share one
+Anchors: wrap everything `tabBarIcon` returns, so the focused and unfocused icons share one
 anchor. React Navigation:
 
 ```tsx
@@ -151,10 +146,7 @@ options={{
 
 A custom tab bar: wrap each tab button the same way.
 
-Slots: add them yourself, one per screen, on the home screen and on each screen with static
-content, for example offers, profile, about, terms, FAQ or order success. Name the key after the
-screen, in snake_case: `home_top`, `about_top`. Put the slot at the top of the screen's content,
-below the header. A slot takes no space when no campaign is live:
+Slots:
 
 ```tsx
 <ScrollView>
@@ -164,34 +156,20 @@ below the header. A slot takes no space when no campaign is live:
 </ScrollView>
 ```
 
-Ask the user before you add a slot inside a list, a grid or a form.
-
-Give the user the list of keys. The marketer selects the same keys in the Digia dashboard.
-
 ## Identity
-
-Next to the app's existing login and logout code:
 
 ```ts
 Digia.setUserId(user.id);   // login
 Digia.clearUserId();        // logout
 ```
 
-Call `setUserId` after every login and on app start when a user is already logged in. Keep the
-CEP's own login call. It does not reach Digia.
-
 ### User hash
-
-Optional. Add it when the team connects data or turns on **Project settings → User verification**
-in the Digia Engage Dashboard. The app's backend computes the hash. Pass it with the user ID:
 
 ```ts
 Digia.setUserId(user.id, { userHash });
 ```
 
 ## More options
-
-If the app shows its own popups, onboarding or a payment flow, hold Digia campaigns while it does:
 
 ```ts
 Digia.setCampaignsSuppressed(true);   // before the app's own flow
@@ -248,7 +226,7 @@ of `ios/Podfile`:
 ENV['WEBENGAGE_DISABLE_SPM'] = 'true'
 ```
 
-The iOS pods need the deployment target in [shared.md](shared.md#version-floors).
+The iOS pods need the **Build target** in [shared.md](shared.md#version-floors).
 
 ### Digia
 
@@ -256,24 +234,12 @@ No CEP SDK. Add **Digia-managed campaigns**.
 
 ## Digia-managed campaigns
 
-Only for `digia` and `dmc`. With only a CEP, do not add `trackEvent` or `setUserAttributes`: the
-CEP receives the app's events and user data.
-
-A campaign triggers on app open, app foreground, a screen view (from **Screen tracking**), an
-anchor or slot becoming visible, or an event that the app sends. Add the events and user
-attributes yourself. Do not ask the user which ones.
+The screen view comes from **Screen tracking**.
 
 ### Events
 
-Send Digia the events the app already tracks, with the same names and properties, so the
-marketer sees the same event names in their analytics tool and in the Digia dashboard:
-
-1. The app has an analytics wrapper that every event goes through, for example a `track` helper
-   around Firebase `logEvent`: add one `Digia.trackEvent` line inside it.
-2. No wrapper: add `Digia.trackEvent` next to each direct analytics call, such as Firebase
-   `logEvent`, Mixpanel `track`, Amplitude `track` or Segment `track`.
-3. No analytics: add it at the app's key actions, such as sign up, login, search, add to cart,
-   checkout and purchase. Use snake_case names, and pass the values already in scope.
+A typical wrapper is a `track` helper around Firebase `logEvent`. Direct calls: Firebase
+`logEvent`, Mixpanel `track`, Amplitude `track` or Segment `track`.
 
 ```ts
 export function track(name: string, params: Record<string, string | number | boolean> = {}) {
@@ -283,20 +249,11 @@ export function track(name: string, params: Record<string, string | number | boo
 }
 ```
 
-`trackEvent` takes the event name (1 to 120 characters) and properties only. Use string, number or
-boolean values, or arrays of them: rules compare these. Put an amount in the properties, for
-example `{ value: 650, currency: 'INR' }`. The event and property names appear in the dashboard
-after the first event arrives.
+Properties: `{ value: 650, currency: 'INR' }`.
 
 ### User attributes
 
-Campaign conditions compare these:
-
-1. The app sets user properties in its analytics tool, for example Firebase
-   `setUserProperty(name, value)`: send the same name and value with `Digia.setUserAttributes`,
-   next to each call or inside the wrapper.
-2. Otherwise, right after `Digia.setUserId`, send the profile fields the app already has on the
-   user, such as name, email, phone, city, plan and sign-up date.
+User properties in analytics: for example Firebase `setUserProperty(name, value)`.
 
 ```ts
 Digia.setUserId(user.id);
@@ -309,36 +266,21 @@ Digia.setUserAttributes({
 });
 ```
 
-Values are strings, numbers, booleans or string arrays. Send dates as ISO 8601 strings. Leave out
-fields that are null or undefined. Calls merge. `setUserAttributes` needs `setUserId` first.
-`Digia.clearUserId()` clears them.
+Leave out fields that are `undefined` too.
 
 ## Gamification
 
-Only if the user chose gamification in step 2. The facts behind these steps, the version floor and
-the OS floor are in [shared.md](shared.md#gamification). The floating entry and the teaser need no
-code. Games and the rewards page show on Android 8.0 (API 26) and later,
-and on iOS 17 and later.
-
-**Identity is required.** Add **Identity** and **User hash**, even if neither was needed before.
-With **Project settings → User verification** on, a call without the right hash gets no games
-and an empty rewards page.
-
-**Rewards entry.** Where the app has a profile or account menu, add a "My rewards" item that opens
-the rewards page:
+Rewards entry:
 
 ```ts
 Digia.openRewards();
 ```
 
-It takes no arguments, and does nothing below iOS 17. Ask the user where the entry goes if the
-app has no such menu.
+It takes no arguments.
 
-**Reward links.** A reward's button follows its link. To route those links through the app's own
-navigation, add `actionHandlers.deepLink` and `actionHandlers.openURL`. Add them only when the user
-asks. The SDK's rewards link, `<scheme>://_digia/rewards`, needs no code: after `initialize`, the
-core listens for incoming links and opens the rewards page for it, as long as the app's scheme is
-registered.
+Reward links: `actionHandlers.deepLink` and `actionHandlers.openURL`. The SDK's rewards link,
+`<scheme>://_digia/rewards`, needs no code: after `initialize`, the core listens for incoming
+links and opens the rewards page for it, as long as the app's scheme is registered.
 
 ## Debug deeplink
 
@@ -357,9 +299,12 @@ return `RCTLinkingManager.application(app, open: url, options: options)`.
 
 ## Check
 
+Floors are the rows in [shared.md](shared.md#version-floors). Below a floor: see **Below the
+floor** there.
+
 | ID | Rule | Severity | CEP | Detect | Fix |
 |---|---|---|---|---|---|
-| RN-01 | Core package installed | fail | all | `@digia-engage/core` 3.5.0 or later in `package.json` | Missing: install it. Below the floor: see **Versions** in step 6 of SKILL.md. |
+| RN-01 | Core package installed | fail | all | `@digia-engage/core` at the **Core** floor in `package.json` | Missing: install it. Below the floor: raise it with consent. |
 | RN-02 | CEP plugin installed | fail | clevertap, moengage, webengage | the plugin package from **Dependencies** in `package.json`; `react-native-moengage`, if present, is 12.6.x to 12.9.x | Install the plugin. |
 | RN-03 | Plugin registered | fail | clevertap, moengage, webengage | a call to `Digia.register(` with a plugin instance, in any form: awaited or not, on its own line, with the plugin in a variable, or chained; before or after `Digia.initialize(` | Add the call from **Initialize and register**. |
 | RN-04 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
@@ -378,4 +323,4 @@ return `RCTLinkingManager.application(app, open: url, options: options)`.
 | RN-21 | Digia spec repo | fail | all | Expo: `@digia-engage/core` in `app.json` `plugins`; React Native CLI: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at the top of `ios/Podfile` | Add the step from **Dependencies** and run `pod install --repo-update`. |
 | RN-22 | User hash passed | fail | gamification | `Digia.setUserId(` with `{ userHash` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | RN-23 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
-| RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at 3.6.0 or later in `package.json` | See **Versions** in step 6 of SKILL.md. |
+| RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at the **Gamification** floor in `package.json` | Raise it with consent. |
