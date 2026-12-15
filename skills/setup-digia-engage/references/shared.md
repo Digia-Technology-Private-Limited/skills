@@ -18,7 +18,7 @@ user attributes from `digia-cep`.
 | **Core** | `@digia-engage/core` 3.5.0 | `tech.digia:engage` 3.4.1 | `DigiaEngage` 4.4.0 | `digia_engage` 2.3.0 |
 | **Views host**: Android `Digia.attach`; iOS `Digia.attach(to:)`, `DigiaSlotView`, `DigiaAnchorView` | n/a | 3.5.0 | 4.5.0 | n/a |
 | **Gamification** | 3.6.0 | 3.6.0 | 4.6.0 | 2.4.1 |
-| **Launch splash** | 3.7.0 | 3.7.0 | 4.7.0 | 2.5.1 |
+| **Launch splash** | 3.7.1 | 3.7.0 | 4.7.1 | 2.5.1 |
 | **Toolchain** | React Native 0.83, React 19.2 | | | Flutter 3.29, Dart 3.6 |
 | **Build target** | iOS pods 15.0 | `minSdk` 24 | iOS 15.0 | iOS 15.0, `minSdk` 24 |
 | **iOS campaigns show on** | iOS 17 | n/a | iOS 17 | iOS 15 |
@@ -35,8 +35,9 @@ Why each floor:
   iOS app need it.
 - **Gamification**: Flutter 2.4.0 has gamification, but the dashboard counts Flutter game events
   only from 2.4.1. React Native 3.6.0 brings the Android SDK 3.6.x and the iOS SDK 4.6.x itself.
-- **Launch splash**: the first release with the launch splash. Flutter 2.5.0 had it but was
-  retracted from pub.dev; 2.5.1 replaces it. From 2.5.1 the Flutter plugin also needs Android
+- **Launch splash**: the first good release with the launch splash. iOS 4.7.0 (and React Native
+  3.7.0, which allows it) reads the system boot time, so App Store uploads are flagged; 4.7.1 and
+  React Native 3.7.1 fix it. Flutter 2.5.0 had it but was retracted from pub.dev; 2.5.1 replaces it. From 2.5.1 the Flutter plugin also needs Android
   `minSdk` 24, which is why the Flutter **Build target** lists it.
 - **iOS campaigns show on**: the app builds from the **Build target**, and shows campaigns from
   this row. If the deployment target is below it, tell the user.

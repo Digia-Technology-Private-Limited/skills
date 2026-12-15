@@ -17,7 +17,8 @@ The launch splash, and the Flutter start-up order it needs.
   own splash up (`flutter_native_splash`, `expo-splash-screen`, `react-native-bootsplash`,
   `react-native-splash-screen`, the AndroidX `SplashScreen` API, an iOS launch overlay) hands over
   with `Digia.splash.beginAppLoading` and `isSplashShowing`.
-- New floors: **Launch splash** (React Native 3.7.0, Android 3.7.0, iOS 4.7.0, Flutter 2.5.1) and
+- New floors: **Launch splash** (React Native 3.7.1, Android 3.7.0, iOS 4.7.1, Flutter 2.5.1; iOS 4.7.0 gets
+  App Store uploads flagged) and
   **iOS launch splash shows on** (iOS 17; Flutter iOS 15).
 - New rules: FL-23 to FL-27 (`prepareSplash`, no awaited `initialize` before `runApp`, `setPrefix`
   before `prepareSplash`, `flutter_native_splash` handover, Android `minSdk`), RN-25 and RN-26,
