@@ -89,21 +89,24 @@ the [shared.md](references/shared.md) section with the same heading gives the be
 2. Write the API key from step 2. If the user skipped it, write `digia_xxx` and continue. Check
    then reports the key rule as a fail. Leave that fail for the user.
 3. Add initialize, plugin registration, host, screen tracking and the CEP native steps.
+   Flutter: `await Digia.prepareSplash()` before `runApp`, and `initialize` after it.
 4. Add anchors to the bottom navigation, and slots, as **Anchors and slots** in the stack
    reference says.
 5. For `digia` and `dmc`, add events and user attributes as **Digia-managed campaigns** in the
    stack reference says.
 6. If the user chose gamification, add **Gamification** from the stack reference.
-7. Match the app's existing code style, entry points and navigation library.
-8. Add a short comment, one or two lines, at each change in the app's code. Say why the change is
+7. If the app keeps its own splash up while it loads, add the handover from **Launch splash** in
+   the stack reference.
+8. Match the app's existing code style, entry points and navigation library.
+9. Add a short comment, one or two lines, at each change in the app's code. Say why the change is
    there, for example `// Digia Engage: shows in-app campaigns on top of the app.` Skip files that
    do not allow comments, such as JSON.
-9. Do not change the version of another package that the app already has. If Digia needs a
+10. Do not change the version of another package that the app already has. If Digia needs a
    different version: Flutter, add a `dependency_overrides` entry as `flutter.md` says, and list
    each override in the summary; other stacks, tell the user and change nothing without consent.
    A Digia Engage package the app already has, below its floor: see **Below the floor** in
    [shared.md](references/shared.md#version-floors).
-10. Run the static check: `flutter analyze` for Flutter, `npx tsc --noEmit` for React Native when
+11. Run the static check: `flutter analyze` for Flutter, `npx tsc --noEmit` for React Native when
    the app has `tsconfig.json`. Native Android and iOS have no fast check without a build: read
    the diff again instead. If an error comes from your change or an override, do not change
    unrelated app code to fix it. Tell the user each problem and its cause, for example a
@@ -150,7 +153,7 @@ Digia Engage check — <stack> × <CEP>
 List fails first, then warns, then passes. Give the **Fix** for each fail and warn.
 
 If any rule fails, offer to fix them. On yes, apply the fixes, run the static check from step 5
-item 10, and check again.
+item 11, and check again.
 
 If the source has no anchor or slot, recommend **Anchors and slots** from the stack reference.
 
@@ -188,6 +191,10 @@ Also give the steps that apply to this setup:
   on: with it off, any user ID can claim rewards. Reward links into the app use the app's own
   scheme. With a CEP, the campaign team connects each CEP campaign to its Digia campaign with
   `digia_campaign_key`. Test plays do not show on the rewards page.
+- **Launch splash**: it shows from the second cold start after the campaign team activates it:
+  open the app, kill it, open it again. For a smooth start, make the launch screen show only the
+  splash background colour, with no icon or logo, as the launch splash docs say under **Set up
+  your launch screen**. Name each Activity or splash handover the check flagged.
 - **Names to share**: give the campaign team the screen names, events and their properties, user
   attributes, anchor keys and slot keys.
 

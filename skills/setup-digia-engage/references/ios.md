@@ -243,6 +243,26 @@ Reward links: `actionHandlers` in `DigiaConfig`. For the rewards link, the **Deb
 below passes only the debug link to `handleDeepLink`: drop its `isDebugSettingsDeepLink` guard so
 the rewards link reaches it too.
 
+## Launch splash
+
+[shared.md](shared.md#launch-splash) holds the behaviour. No code is needed: the SDK installs its
+hook as the app loads and shows the splash when the first scene connects. The **Launch splash**
+floor applies, and the splash shows on iOS 17 or later.
+
+If the app shows its own launch overlay while it loads (a view or window over the root), hand over
+where it hides it now:
+
+```swift
+// Digia Engage: hands the app's launch overlay over to Digia's launch splash when one shows.
+let loading = Digia.splash.beginAppLoading(maxWait: 5)
+if loading.isSplashShowing { hideLaunchOverlay() }
+await loadMyStartupData() // the app's existing start-up work
+loading.finish()
+hideLaunchOverlay()
+```
+
+`maxWait` is in seconds (default and most 10). `DigiaSplash` and `AppLoading` are `@MainActor`.
+
 ## Debug deeplink
 
 Add a `CFBundleURLTypes` entry with `digia-engage` in `CFBundleURLSchemes` to `Info.plist`. Route

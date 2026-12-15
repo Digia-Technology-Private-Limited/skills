@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.8.0
+
+The launch splash, and the Flutter start-up order it needs.
+
+- Flutter **Initialize and register** now calls `await Digia.prepareSplash()` before `runApp`, then
+  starts `Digia.initialize` (not awaited) and registers the plugin after `runApp`. This matches the
+  integration docs. Awaiting `initialize` before `runApp` could hold the first frame for up to
+  2 seconds.
+- Fix: FL-03 failed an app that starts `initialize` after `runApp`, which is now the documented
+  order. It now only checks that `initialize` and `register` run in `main`.
+- Flutter installs `digia_engage:^2.5.2`, and sets Android `minSdk` 24, which the plugin needs
+  from 2.5.1.
+- New **Launch splash** section in `shared.md` and each stack reference: no code on Android, iOS
+  and React Native; the first Android Activity must be a `ComponentActivity`; an app that keeps its
+  own splash up (`flutter_native_splash`, `expo-splash-screen`, `react-native-bootsplash`,
+  `react-native-splash-screen`, the AndroidX `SplashScreen` API, an iOS launch overlay) hands over
+  with `Digia.splash.beginAppLoading` and `isSplashShowing`.
+- New floors: **Launch splash** (React Native 3.7.0, Android 3.7.0, iOS 4.7.0, Flutter 2.5.1) and
+  **iOS launch splash shows on** (iOS 17; Flutter iOS 15).
+- New rules: FL-23 to FL-27 (`prepareSplash`, no awaited `initialize` before `runApp`, `setPrefix`
+  before `prepareSplash`, `flutter_native_splash` handover, Android `minSdk`), RN-25 and RN-26,
+  AN-20 and AN-21.
+- New next step: the splash shows from the second cold start, and a launch screen with only the
+  splash background colour makes the start smooth.
+
 ## 1.7.2
 
 One place for version floors and shared behaviour, and two fixes.

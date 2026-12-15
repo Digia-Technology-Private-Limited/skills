@@ -231,6 +231,39 @@ its own manifest.
 Reward links: `actionHandlers` in `DigiaConfig`. For the rewards link, pass it to
 `Digia.handleDeepLink(context, uri)` from the Activity that receives it.
 
+## Launch splash
+
+[shared.md](shared.md#launch-splash) holds the behaviour. No code is needed: an `androidx.startup`
+initializer in the SDK installs the splash hook at process start. The **Launch splash** floor
+applies.
+
+The first Activity the user sees must be a `ComponentActivity` (for example `AppCompatActivity`
+or `FragmentActivity`). Find it from the `MAIN`/`LAUNCHER` intent filter in `AndroidManifest.xml`.
+If it is a plain `android.app.Activity` that stays on screen, tell the user the splash is skipped
+there; do not change its base class without consent.
+
+With the AndroidX `SplashScreen` API, let the system splash go as soon as Digia's shows. Otherwise
+it covers the window and Digia's splash never draws. Keep the app's own condition and add
+`isSplashShowing`:
+
+```kotlin
+val systemSplash = installSplashScreen()
+super.onCreate(savedInstanceState)
+// Digia Engage: hands the system splash over to Digia's launch splash when one shows.
+val loading = Digia.splash.beginAppLoading(maxWait = 5.0)
+systemSplash.setKeepOnScreenCondition { !loading.isSplashShowing && !appLoaded }
+// where the app's loading ends:
+appLoaded = true
+loading.finish()
+```
+
+`maxWait` is in seconds (default and most 10). A third-party splash library hands over the same
+way.
+
+If the app removes the SDK's `SplashInitializer` in its manifest, `Digia.initialize` installs the
+hook instead, and only when it runs before the first Activity is created, as in
+**Initialize and register**.
+
 ## Debug deeplink
 
 No step. The SDK declares the `digia-engage://_digia/debug-settings` link in its own manifest.
@@ -265,4 +298,6 @@ floor** there.
 | AN-16 | WebEngage SDK in range | fail | webengage | no `com.webengage:android-sdk` 5.2.0 or later in Gradle files or the version catalog | Follow the **WebEngage** step. |
 | AN-17 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash =` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | AN-18 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
+| AN-20 | First Activity is a `ComponentActivity` | warn | all | the Activity with the `MAIN`/`LAUNCHER` intent filter extends `ComponentActivity` or a subclass, or calls `finish()` in `onCreate` | Tell the user the launch splash is skipped on that Activity. |
+| AN-21 | System splash hands over | warn | all | if `setKeepOnScreenCondition` is called: its condition reads `isSplashShowing` from `Digia.splash.beginAppLoading(` | Add the handover from **Launch splash**. |
 | AN-19 | Core has gamification | fail | gamification | `tech.digia:engage` at the **Gamification** floor | Raise it with consent. |

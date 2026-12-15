@@ -18,9 +18,11 @@ user attributes from `digia-cep`.
 | **Core** | `@digia-engage/core` 3.5.0 | `tech.digia:engage` 3.4.1 | `DigiaEngage` 4.4.0 | `digia_engage` 2.3.0 |
 | **Views host**: Android `Digia.attach`; iOS `Digia.attach(to:)`, `DigiaSlotView`, `DigiaAnchorView` | n/a | 3.5.0 | 4.5.0 | n/a |
 | **Gamification** | 3.6.0 | 3.6.0 | 4.6.0 | 2.4.1 |
+| **Launch splash** | 3.7.0 | 3.7.0 | 4.7.0 | 2.5.1 |
 | **Toolchain** | React Native 0.83, React 19.2 | | | Flutter 3.29, Dart 3.6 |
-| **Build target** | iOS pods 15.0 | `minSdk` 24 | iOS 15.0 | iOS 15.0 |
+| **Build target** | iOS pods 15.0 | `minSdk` 24 | iOS 15.0 | iOS 15.0, `minSdk` 24 |
 | **iOS campaigns show on** | iOS 17 | n/a | iOS 17 | iOS 15 |
+| **iOS launch splash shows on** | iOS 17 | n/a | iOS 17 | iOS 15 |
 | **Games and rewards page show on** | Android 8.0 (API 26), iOS 17 | Android 8.0 (API 26) | iOS 17 | Android 8.0 (API 26), iOS 17 |
 
 Why each floor:
@@ -33,8 +35,13 @@ Why each floor:
   iOS app need it.
 - **Gamification**: Flutter 2.4.0 has gamification, but the dashboard counts Flutter game events
   only from 2.4.1. React Native 3.6.0 brings the Android SDK 3.6.x and the iOS SDK 4.6.x itself.
+- **Launch splash**: the first release with the launch splash. Flutter 2.5.0 had it but was
+  retracted from pub.dev; 2.5.1 replaces it. From 2.5.1 the Flutter plugin also needs Android
+  `minSdk` 24, which is why the Flutter **Build target** lists it.
 - **iOS campaigns show on**: the app builds from the **Build target**, and shows campaigns from
   this row. If the deployment target is below it, tell the user.
+- **iOS launch splash shows on**: below it, no splash shows and every `Digia.splash` call is a
+  safe no-op. Flutter draws the splash in Dart, so it follows **iOS campaigns show on**.
 - **Games and rewards page show on**: below it, games and `openRewards` do nothing. The build
   target stays as it is.
 
@@ -62,6 +69,9 @@ Use this order at app start:
 3. `Digia.register(<plugin>)`. Not for `digia`.
 4. `Digia.initialize(...)`. Waiting for it is optional.
 
+Flutter adds a step before these: `await Digia.prepareSplash()`, then `runApp`, then the steps
+above, with `initialize` not awaited. See [flutter.md](flutter.md) and **Launch splash**.
+
 Register one plugin. With `dmc`, register the plugin of its CEP. With `digia`, register none:
 `initialize` is the whole setup.
 
@@ -84,6 +94,41 @@ Optional config fields, listed in the stack reference: add one only when the use
   replayed in order. Older ones, and anything past 200, are dropped.
 - `trackEvent` and `setUserAttributes` called before `initialize` are ignored. Call them only
   after `initialize` has started.
+
+## Launch splash
+
+A full-screen splash the campaign team builds in the dashboard. The SDK shows it by itself on a
+cold start, from files it cached in an earlier session: the first launch after install never
+shows one, and a new splash shows from the launch after the app fetched it. Docs:
+`https://www.digia.tech/docs/developer/reference/launch-splash`.
+
+What the integration needs:
+
+- **No code on Android, iOS or React Native.** The SDK hooks in at process start. Flutter needs
+  `await Digia.prepareSplash()` before `runApp`, as [flutter.md](flutter.md) says.
+- **Android and React Native Android: the first Activity is a `ComponentActivity`** (for example
+  `AppCompatActivity`, or React Native's `ReactActivity`). A plain `android.app.Activity` that
+  stays on screen gets no splash. One that calls `startActivity(...)` and `finish()` in `onCreate`
+  is fine.
+- **The app's own splash hands over.** If the app keeps its own splash up while it loads, with a
+  splash library or the AndroidX `SplashScreen` API, it must hide it as soon as
+  `isSplashShowing` is true, and otherwise once the app is ready, also when start-up fails. Use
+  `Digia.splash.beginAppLoading(maxWait)` for this, as the stack reference shows. A splash that is
+  not handed over either covers Digia's splash or comes back after it leaves. An app that shows
+  its own splash for a fixed time with no library needs no change.
+
+`beginAppLoading(maxWait)` also holds Digia's splash until the app calls `finish()` on the handle:
+the splash leaves at the later of its duration and `finish()`, but never later than `maxWait`
+seconds after its first frame (default and most 10). Calls are safe before `initialize` and when
+no splash shows.
+
+`Digia.splash.onDismissed(handler)` runs once per launch when the splash phase is over, also on
+launches with no splash. Use it only when the user asks to move onboarding or a permission prompt
+after the splash.
+
+Do not change the app's launch screen. Tell the user, as a next step, that a launch screen with
+only the splash background colour (no icon or logo) makes the start smooth, and give the docs'
+**Set up your launch screen** section.
 
 ## Screen tracking
 

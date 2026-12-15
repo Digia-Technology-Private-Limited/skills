@@ -282,6 +282,42 @@ Reward links: `actionHandlers.deepLink` and `actionHandlers.openURL`. The SDK's 
 `<scheme>://_digia/rewards`, needs no code: after `initialize`, the core listens for incoming
 links and opens the rewards page for it, as long as the app's scheme is registered.
 
+## Launch splash
+
+[shared.md](shared.md#launch-splash) holds the behaviour. No code is needed: the splash is drawn
+natively before JavaScript loads. The **Launch splash** floor applies.
+
+If the app keeps its own splash up from JavaScript, hand over where it hides it now:
+
+| Library | Hide call |
+|---|---|
+| `expo-splash-screen` | `SplashScreen.hideAsync()`, after `SplashScreen.preventAutoHideAsync()` |
+| `react-native-bootsplash` | `BootSplash.hide()` |
+| `react-native-splash-screen` | `SplashScreen.hide()` |
+
+```tsx
+// Digia Engage: hands the app's splash over to Digia's launch splash when one shows.
+const loading = await Digia.splash.beginAppLoading({ maxWait: 5 });
+const handedOver = loading.isSplashShowing;
+if (handedOver) await SplashScreen.hideAsync();
+try {
+  await loadMyStartupData(); // the app's existing start-up work
+} finally {
+  loading.finish();
+  if (!handedOver) await SplashScreen.hideAsync();
+}
+```
+
+`maxWait` is in seconds (default and most 10), counted from the splash's first frame, which is
+drawn before JavaScript loads. `isSplashShowing` is a snapshot from when the promise resolved.
+
+On Android, `react-native-splash-screen` shows before JavaScript can hide it, so it covers about
+the first second of Digia's splash. Tell the user that `react-native-bootsplash` or
+`expo-splash-screen` avoid this; do not swap the library.
+
+Android: the first Activity must be a `ComponentActivity`, as [shared.md](shared.md#launch-splash)
+says. `MainActivity` extends `ReactActivity`, which is one. Check any Activity placed before it.
+
 ## Debug deeplink
 
 iOS: add a `CFBundleURLTypes` entry with `digia-engage` in `CFBundleURLSchemes` to `Info.plist`
@@ -323,4 +359,6 @@ floor** there.
 | RN-21 | Digia spec repo | fail | all | Expo: `@digia-engage/core` in `app.json` `plugins`; React Native CLI: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at the top of `ios/Podfile` | Add the step from **Dependencies** and run `pod install --repo-update`. |
 | RN-22 | User hash passed | fail | gamification | `Digia.setUserId(` with `{ userHash` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | RN-23 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
+| RN-25 | App splash hands over | warn | all | if the app calls a hide call from **Launch splash**: `Digia.splash.beginAppLoading(`, and the hide call both when `isSplashShowing` is true and when it is false | Add the handover from **Launch splash**. |
+| RN-26 | First Activity is a `ComponentActivity` | warn | all | the Activity with the `MAIN`/`LAUNCHER` intent filter in `android/app/src/main/AndroidManifest.xml` extends `ReactActivity` or another `ComponentActivity`, or calls `finish()` in `onCreate` | Tell the user the launch splash is skipped on that Activity. |
 | RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at the **Gamification** floor in `package.json` | Raise it with consent. |
