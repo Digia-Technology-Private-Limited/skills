@@ -216,6 +216,7 @@ SingleChildScrollView(
 ```dart
 await Digia.setUserId(user.id);   // login
 await Digia.clearUserId();        // logout
+Digia.clearAllInlineContent();    // logout, with a CEP
 ```
 
 MoEngage: `moEngage.identifyUser(user.id)`
@@ -450,7 +451,7 @@ floor** there.
 | FL-05 | One plugin registered | fail | clevertap, moengage, webengage | exactly one `Digia.register(` | Add the call from **Initialize and register**. |
 | FL-15 | No stray plugin | fail | digia | no `Digia.register(` | Remove the call, or ask the user which CEP to use. |
 | FL-16 | App events sent | fail | digia, dmc | `Digia.trackEvent(` in the analytics wrapper or next to each analytics event call; with no analytics, at least one | Add **Events**. |
-| FL-17 | User attributes sent | warn | digia, dmc | `Digia.setUserAttributes(` | Add **User attributes**. |
+| FL-17 | User attributes sent | warn | all | `Digia.setUserAttributes(` | Add **User attributes**. |
 | FL-18 | Selected tab anchored | warn | all | each bottom navigation item with a `DigiaAnchor` on `icon` and an `activeIcon` or `selectedIcon` has the same `anchorKey` on both | Wrap the active icon as **Anchors and slots** says. |
 | FL-06 | One `DigiaHost` in the app builder | fail | all | exactly one `DigiaHost(`, inside `builder:` | Add **Host and screen tracking**. |
 | FL-07 | Screen tracking | fail | all | `DigiaNavigatorObserver()` in `navigatorObservers` or GoRouter `observers`, or `Digia.setCurrentScreen(` | Add the observer. |
@@ -464,4 +465,5 @@ floor** there.
 | FL-19 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash:` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | FL-20 | Rewards entry | warn | gamification | `Digia.openRewards` | Add the rewards entry from **Gamification**. |
 | FL-21 | Core has gamification | fail | gamification | `digia_engage:` at the **Gamification** floor in `pubspec.yaml` | Raise it with consent. |
+| FL-28 | CEP inline content cleared on logout | warn | clevertap, moengage, webengage | `Digia.clearAllInlineContent(` next to `Digia.clearUserId(` | Add it as **Identity** says. |
 | FL-22 | Flutter and Dart floor | fail | all | `flutter --version` meets the **Toolchain** floor. Without Flutter installed: the `environment:` `flutter:` lower bound in `pubspec.yaml` meets it, else `warn`. An app `sdk:` lower bound below the Dart floor is fine: pub checks the installed SDK | Tell the user to upgrade Flutter; `flutter pub get` fails below the floor. |

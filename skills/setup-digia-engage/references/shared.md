@@ -19,7 +19,7 @@ user attributes from `digia-cep`.
 | **Views host**: Android `Digia.attach`; iOS `Digia.attach(to:)`, `DigiaSlotView`, `DigiaAnchorView` | n/a | 3.5.0 | 4.5.0 | n/a |
 | **Gamification** | 3.6.0 | 3.6.0 | 4.6.0 | 2.4.1 |
 | **Launch splash** | 3.7.1 | 3.7.0 | 4.7.1 | 2.5.1 |
-| **Toolchain** | React Native 0.83, React 19.2 | | | Flutter 3.29, Dart 3.6 |
+| **Toolchain** | React Native 0.83, React 19.2 | | Xcode 16 (Swift tools 6.0) | Flutter 3.29, Dart 3.6 |
 | **Build target** | iOS pods 15.0 | `minSdk` 24 | iOS 15.0 | iOS 15.0, `minSdk` 24 |
 | **iOS campaigns show on** | iOS 17 | n/a | iOS 17 | iOS 15 |
 | **iOS launch splash shows on** | iOS 17 | n/a | iOS 17 | iOS 15 |
@@ -136,6 +136,14 @@ only the splash background colour (no icon or logo) makes the start smooth, and 
 Report each screen as it becomes visible. The names match the screen names in the Digia
 dashboard, case included.
 
+With a CEP, the plugin also passes each screen on to the CEP:
+
+- CleverTap: records a screen view. WebEngage: records a screen navigation. Where the app already
+  sends the same screen to CleverTap or WebEngage itself, it is now counted twice. Tell the user,
+  and remove the app's own call only with their consent.
+- MoEngage: only sets the MoEngage in-app context, which records no screen view. Keep the app's
+  own MoEngage screen call.
+
 ## Anchors and slots
 
 An anchor marks the view that a tooltip or spotlight points at. A slot shows inline content
@@ -159,8 +167,11 @@ Give the user the list of keys. The marketer selects the same keys in the Digia 
 Next to the app's login and logout code: `setUserId` after every login and on app start when a
 user is already logged in, so a user who logged in before this update is known too; `clearUserId`
 on logout. Keep the CEP's own login call: it does not reach Digia. The SDK keeps the user ID
-across launches. Logout clears everything about the previous user, user attributes and inline
-content included.
+across launches. Logout clears the user ID, the user hash and the user attributes. It also clears the
+inline content of Digia-managed campaigns, but not inline content a CEP delivered. With a CEP
+(`dmc` included), also call `Digia.clearAllInlineContent()` on logout, next to `clearUserId`, so
+the next user does not see the previous user's banners. Docs:
+`https://www.digia.tech/docs/developer/reference/inline-content`.
 
 ### User hash
 
@@ -182,8 +193,9 @@ the app has such a flow.
 
 ## Digia-managed campaigns
 
-Only for `digia` and `dmc`. With only a CEP, the CEP receives the app's events and user data: add
-no `trackEvent` or `setUserAttributes`.
+**Events** are only for `digia` and `dmc`. With only a CEP, the CEP receives the app's events: add
+no `trackEvent`. **User attributes** are for every setup: campaigns use them in conditions and in
+text such as `{{user.city}}`, also when a CEP decides when they show.
 
 A campaign triggers on app open, app foreground, a screen view, an anchor or slot becoming
 visible, or an event that the app sends. Add the events and user attributes yourself, without
@@ -207,7 +219,7 @@ after the first event arrives.
 
 ### User attributes
 
-Campaign conditions compare these:
+Every setup, also with only a CEP. Campaign conditions and campaign text use these:
 
 1. The app sets user properties in its analytics tool: send the same name and value with
    `Digia.setUserAttributes`, next to each call or inside the wrapper.

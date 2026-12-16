@@ -1,5 +1,57 @@
 # Changelog
 
+## 1.8.1
+
+Fixes from an audit of the React Native, Android and iOS references against the docs and the
+latest SDKs (React Native 3.7.1, Android 3.7.0, iOS 4.7.1, and the CEP plugins).
+
+Every stack:
+
+- Fix: logout clears only Digia-managed inline content. With a CEP, the skill now adds
+  `Digia.clearAllInlineContent()` next to `clearUserId`. New rules RN-27, AN-22, IO-22, FL-28.
+- User attributes are for every setup, also with only a CEP: campaigns use them in conditions and
+  text. RN-19, AN-14, IO-14 and FL-17 now apply to `all`. Events stay `digia` and `dmc` only.
+- Screen tracking: with CleverTap or WebEngage the plugin passes each screen to the CEP, so the
+  app's own call for the same screen counts twice. Tell the user; remove it only with consent.
+  MoEngage only gets the in-app context: keep the app's MoEngage screen call.
+
+React Native:
+
+- Fix: the MoEngage start used `MoEInitializer`, which ships in `react-native-moengage`, a package
+  the skill does not add. Without it, the skill now uses the MoEngage native SDK. RN-11 accepts
+  any MoEngage start, including `react-native-expo-moengage`.
+- Fix: RN-10 failed apps whose `MainApplication` extends `CleverTapApplication`.
+- Fix: Expo steps and RN-21 read `app.config.ts` / `app.config.js` too, and accept a local
+  spec-repo plugin.
+- CleverTap: the Swift helper for an Objective-C `AppDelegate.mm`; supported CleverTap SDK ranges;
+  remove an old `digia.json` or init class on upgrade from 2.x. Plugin arguments are ignored, not
+  breaking.
+- MoEngage supported ranges, the WebEngage Android 5.1.x pin, the `themeMode`, `fontFamily` (with
+  native font setup) and `linking` config fields, and calling `RCTLinkingManager` first when
+  another SDK handles links.
+- New RN-28: `react-native-svg` in the app's `package.json`.
+
+Android:
+
+- Fix: AN-02 failed the `suspend` `initialize` in the launcher Activity, which the skill offers.
+- Fix: `minSdk` is raised to 24 only when lower; a higher value stays.
+- CleverTap (7.3.1 to below 9.0.0) and MoEngage BOM (2.0.0 to below 2.4.0) ranges, with new rules
+  AN-23 and AN-24. MoEngage starts with a `DataCenter`. `themeMode` takes `DigiaThemeMode`.
+- The WebEngage `strictly` pin, `xmlns:app` for Views anchors and slots, and pager screens.
+
+iOS:
+
+- Fix: CocoaPods or SPM follows how the app brings its CEP SDK, for every CEP, so the CEP SDK is
+  not linked twice.
+- Fix: `await Digia.setUserAttributes(...)` inside an `async` function.
+- Fix: IO-06 accepts `DigiaNavigationScreenObserver`; IO-18 accepts registering before the
+  WebEngage start; IO-08 fails below the **Build target**; IO-11 accepts `presentDebugSettings`.
+- `DigiaConfig` fields in the order Swift requires. `DigiaHostViewController(content:)` for a
+  navigation or tab root. The deep-link pattern without the debug-only guard, which also opens
+  rewards, and the cold-start URL in `scene(_:willConnectTo:options:)`. CleverTap and MoEngage
+  ranges. `trackEvent` in the same synchronous block as the `initialize` `Task` is ignored.
+- **Toolchain**: Xcode 16 (Swift tools 6.0).
+
 ## 1.8.0
 
 The launch splash, and the Flutter start-up order it needs.

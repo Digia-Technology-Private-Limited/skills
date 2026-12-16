@@ -92,8 +92,8 @@ the [shared.md](references/shared.md) section with the same heading gives the be
    Flutter: `await Digia.prepareSplash()` before `runApp`, and `initialize` after it.
 4. Add anchors to the bottom navigation, and slots, as **Anchors and slots** in the stack
    reference says.
-5. For `digia` and `dmc`, add events and user attributes as **Digia-managed campaigns** in the
-   stack reference says.
+5. Add user attributes, and for `digia` and `dmc` also events, as **Digia-managed campaigns** in
+   the stack reference says.
 6. If the user chose gamification, add **Gamification** from the stack reference.
 7. If the app keeps its own splash up while it loads, add the handover from **Launch splash** in
    the stack reference.
@@ -230,6 +230,8 @@ Then these parts:
 - **Anchors and slots**: each key and where it is.
 - **Events and attributes**: each `trackEvent` and `setUserAttributes` call you added, its file,
   and the analytics call it mirrors.
+- **Screen calls**: with CleverTap or WebEngage, each place where the app also sends the same
+  screen to the CEP itself, and whether the user chose to remove it.
 - **Gamification**: where the rewards entry is, and where the app gets `userHash` from its
   server, or that the server side is still to do.
 - **Dependency overrides**: one line each, `<package>: app has <version>, Digia needs
