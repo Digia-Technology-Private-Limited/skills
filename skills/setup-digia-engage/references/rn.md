@@ -46,8 +46,10 @@ Keep `Podfile.lock` and commit the updated one. `SPEC REPOS` in it lists `digia-
 caches `Pods/` or DerivedData, tell the user to clear that cache once. Android needs no change.
 Details: `https://www.digia.tech/docs/developer/reference/ios-spec-repo/`.
 
-Expo: add `"plugins": ["@digia-engage/core"]` to `app.json` (keep the app's other plugins). It
-adds the spec repo lines to the Podfile at prebuild. The app needs a development build. Run
+Expo: add `"@digia-engage/core"` to `plugins` in the app config (keep the app's other plugins).
+The app config is `app.json`, or `app.config.ts` / `app.config.js` when the app has one: edit that
+file, since it can override `app.json`. The plugin adds the spec repo lines to the Podfile at
+prebuild. The app needs a development build. Run
 `npx expo prebuild --platform ios`, then `cd ios && pod install --repo-update`. Do not add `--clean`
 when the app has hand edits in `ios/`: it regenerates the folder and deletes them. If there is
 no `android/` folder, also run `npx expo prebuild`. Put other native edits in a config plugin when
@@ -82,6 +84,13 @@ Optional config fields:
 - `environment: 'sandbox'` for a sandbox API key. The default is `'production'`.
 - `logLevel: 'none' | 'error' | 'verbose'`. Only errors are logged by default.
 - `actionHandlers: { customKV, deepLink, openURL }` to handle campaign actions in app code.
+- `themeMode: 'auto' | 'light' | 'dark'`. Change it later with `Digia.setThemeMode(...)`.
+- `fontFamily`: one of the app's fonts for campaign text. Campaigns draw natively, so the font must
+  exist in both native projects: iOS lists the files under `UIAppFonts` in `Info.plist`; Android
+  needs `android/app/src/main/res/font/<name>.xml` with each weight, registered in
+  `MainApplication.onCreate` with `ReactFontManager.getInstance().addCustomFont(this, "<Name>", R.font.<name>)`.
+- `linking: { routeViaSystemLinking, inAppBrowser }`. `inAppBrowser` is needed only when a
+  campaign opens a URL in an in-app browser.
 
 | CEP | Register call |
 |---|---|
@@ -90,7 +99,11 @@ Optional config fields:
 | webengage | `await Digia.register(new DigiaWebEngagePlugin())` from `@digia-engage/webengage` |
 
 The plugins take no arguments. An older integration that passes a client, such as
-`createCleverTapClient(CleverTap)` or `{ moEngage: ReactMoE }`, must drop it.
+`createCleverTapClient(CleverTap)` or `{ moEngage: ReactMoE }`, should drop it: it is ignored.
+
+Upgrading CleverTap from `@digia-engage/clevertap` 2.x: remove any old `digia.json` and any old
+native init class that registers `DigiaTemplate`. The plugin now registers it natively, and a
+second registration throws `CleverTapCustomTemplateException` at startup.
 
 ## Host
 
@@ -159,8 +172,9 @@ Slots:
 ## Identity
 
 ```ts
-Digia.setUserId(user.id);   // login
-Digia.clearUserId();        // logout
+Digia.setUserId(user.id);       // login
+Digia.clearUserId();            // logout
+Digia.clearAllInlineContent();  // logout, with a CEP
 ```
 
 ### User hash
@@ -183,14 +197,20 @@ Digia.setCampaignsSuppressed(false);  // after it
 The Digia template must be registered natively, before CleverTap starts. JavaScript runs too
 late for this:
 
-- Android `MainApplication.onCreate`: `ActivityLifecycleCallback.register(this)` before
+- Android `MainApplication.onCreate`: if `MainApplication` does not extend
+  `CleverTapApplication`, call `ActivityLifecycleCallback.register(this)` before
   `super.onCreate()`. After `super.onCreate()`, call
   `DigiaCleverTapPlugin.prepareCleverTapCustomTemplates()` (import
   `com.digia.engage.clevertap.DigiaCleverTapPlugin`) before anything that creates the CleverTap
   instance.
 - iOS `AppDelegate`, before React Native starts: `import DigiaEngageCleverTap` and
   `import CleverTapSDK`, then `DigiaCleverTapPlugin.prepareCleverTapCustomTemplates()`, then
-  `CleverTap.autoIntegrate()`.
+  `CleverTap.autoIntegrate()`. `prepareCleverTapCustomTemplates()` is Swift only. With an
+  Objective-C `AppDelegate.mm`, add a small Swift helper that calls it, and call the helper before
+  `[CleverTap autoIntegrate]`.
+- The plugin supports the CleverTap Android SDK 7.3.1 or later, below 9.0.0, and the iOS SDK 7.5.1
+  or later, below 8.0.0. If the app's `clevertap-react-native` brings a version outside these,
+  tell the user.
 - If the app uses `clevertap-react-native`, keep its own lines:
   `CleverTapRnAPI.initReactNativeIntegration(this)` on Android and
   `CleverTapReactManager.sharedInstance()?.applicationDidLaunch(options: launchOptions)` on iOS,
@@ -204,17 +224,26 @@ late for this:
 ### MoEngage
 
 The plugin needs no MoEngage step of its own. Keep the app's MoEngage setup, including
-`ReactMoE.initialize(...)` if the app uses `react-native-moengage`. If the app does not start
-MoEngage natively, add:
+`ReactMoE.initialize(...)` if the app uses `react-native-moengage`, or the
+`react-native-expo-moengage` config plugin. If the app does not start MoEngage natively, add the
+start. `MoEInitializer` and `MoEngageInitializer` ship in `react-native-moengage`: use them only
+when the app has that package. Otherwise use the MoEngage native SDK, which the plugin brings:
 
-- Android `MainApplication.onCreate`, after `super.onCreate()` and before React Native loads:
+- Android `MainApplication.onCreate`, after `super.onCreate()` and before React Native loads.
+  With `react-native-moengage`:
   `MoEInitializer.initializeDefaultInstance(applicationContext, MoEngage.Builder(this, "YOUR_MOENGAGE_APP_ID", DataCenter.DATA_CENTER_1))`.
+  Without it:
+  `MoEngage.initialiseDefaultInstance(MoEngage.Builder(this, "YOUR_MOENGAGE_APP_ID", DataCenter.DATA_CENTER_1).build())`.
   Use the account's data center.
 - Android app module: add `com.github.bumptech.glide:glide:4.16.0`. Without Glide, MoEngage
   stops the app when an in-app campaign with an image arrives.
-- iOS `AppDelegate`, before React Native starts:
+- iOS `AppDelegate`, before React Native starts. With `react-native-moengage`:
   `MoEngageInitializer.sharedInstance().initializeDefaultSDKConfig(MoEngageSDKConfig(appId: "YOUR_MOENGAGE_APP_ID", dataCenter: .data_center_01), andLaunchOptions: launchOptions ?? [:])`.
-  Use the account's data center.
+  Without it, `import MoEngageSDK` and start MoEngage with its native iOS SDK and a
+  `MoEngageSDKConfig(appId:dataCenter:)`, as MoEngage's iOS docs say. Use the account's data
+  center.
+- The plugin supports the MoEngage Android BOM 2.0.0 or later, below 2.4.0, and the iOS SDK 9.18.0
+  or later, below 11.0.0. If the app brings a version outside these, tell the user.
 
 ### WebEngage
 
@@ -227,6 +256,11 @@ ENV['WEBENGAGE_DISABLE_SPM'] = 'true'
 ```
 
 The iOS pods need the **Build target** in [shared.md](shared.md#version-floors).
+
+Android: the plugin supports `com.webengage:android-sdk` 5.1.x and rejects 5.2.0 or later, which
+fails Gradle resolution. If the app or `react-native-webengage` asks for 5.2.0 or later, tell the
+user. With their consent, pin it in `android/app/build.gradle`:
+`implementation("com.webengage:android-sdk") { version { strictly("[5.1.0, 5.2.0[") } }`.
 
 ### Digia
 
@@ -282,11 +316,50 @@ Reward links: `actionHandlers.deepLink` and `actionHandlers.openURL`. The SDK's 
 `<scheme>://_digia/rewards`, needs no code: after `initialize`, the core listens for incoming
 links and opens the rewards page for it, as long as the app's scheme is registered.
 
+## Launch splash
+
+[shared.md](shared.md#launch-splash) holds the behaviour. No code is needed: the splash is drawn
+natively before JavaScript loads. The **Launch splash** floor applies.
+
+If the app keeps its own splash up from JavaScript, hand over where it hides it now:
+
+| Library | Hide call |
+|---|---|
+| `expo-splash-screen` | `SplashScreen.hideAsync()`, after `SplashScreen.preventAutoHideAsync()` |
+| `react-native-bootsplash` | `BootSplash.hide()` |
+| `react-native-splash-screen` | `SplashScreen.hide()` |
+
+```tsx
+// Digia Engage: hands the app's splash over to Digia's launch splash when one shows.
+const loading = await Digia.splash.beginAppLoading({ maxWait: 5 });
+const handedOver = loading.isSplashShowing;
+if (handedOver) await SplashScreen.hideAsync();
+try {
+  await loadMyStartupData(); // the app's existing start-up work
+} finally {
+  loading.finish();
+  if (!handedOver) await SplashScreen.hideAsync();
+}
+```
+
+`maxWait` is in seconds (default and most 10), counted from the splash's first frame, which is
+drawn before JavaScript loads. `isSplashShowing` is a snapshot from when the promise resolved.
+
+On Android, `react-native-splash-screen` shows before JavaScript can hide it, so it covers about
+the first second of Digia's splash. Tell the user that `react-native-bootsplash` or
+`expo-splash-screen` avoid this; do not swap the library.
+
+Android: the first Activity must be a `ComponentActivity`, as [shared.md](shared.md#launch-splash)
+says. `MainActivity` extends `ReactActivity`, which is one. Check any Activity placed before it.
+
 ## Debug deeplink
 
 iOS: add a `CFBundleURLTypes` entry with `digia-engage` in `CFBundleURLSchemes` to `Info.plist`
 (Expo: `expo.ios.infoPlist`). If `AppDelegate` has no `application(_:open:options:)`, add it and
-return `RCTLinkingManager.application(app, open: url, options: options)`.
+return `RCTLinkingManager.application(app, open: url, options: options)`. If another SDK (Branch,
+AppsFlyer, Facebook, Firebase Dynamic Links) handles links there and can return early, call
+`RCTLinkingManager` first and keep its result, so the Digia link always reaches it:
+`let handled = RCTLinkingManager.application(app, open: url, options: options); return OtherSDK.application(app, open: url, options: options) || handled`.
 
 `@digia-engage/core` listens for the link itself. Add no JavaScript routing for it.
 
@@ -312,15 +385,19 @@ floor** there.
 | RN-06 | One plugin registered | fail | all | one `Digia.register(`; for `digia`, none | Add or remove the call as **Initialize and register** says. |
 | RN-07 | Screen tracking | fail | all | `Digia.setCurrentScreen(` | Add **Screen tracking**. |
 | RN-08 | Identity | warn | all | `Digia.setUserId(` and `Digia.clearUserId(` | Add **Identity**. |
-| RN-10 | CleverTap native setup | fail | clevertap | `ActivityLifecycleCallback.register` and `prepareCleverTapCustomTemplates()` in `MainApplication`; `prepareCleverTapCustomTemplates()` before `CleverTap.autoIntegrate` in `AppDelegate`; account ID on both platforms | Add the **CleverTap** steps. |
-| RN-11 | MoEngage started | fail | moengage | `MoEInitializer.initializeDefaultInstance(` in `MainApplication` and `MoEngageInitializer.sharedInstance()` in `AppDelegate` | Add the **MoEngage** steps. |
+| RN-10 | CleverTap native setup | fail | clevertap | `ActivityLifecycleCallback.register` (or `MainApplication` extends `CleverTapApplication`) and `prepareCleverTapCustomTemplates()` in `MainApplication`; `prepareCleverTapCustomTemplates()` before `CleverTap.autoIntegrate` in `AppDelegate`; account ID on both platforms | Add the **CleverTap** steps. |
+| RN-11 | MoEngage started | fail | moengage | a MoEngage start on each platform: `MoEInitializer.initializeDefaultInstance(` or `MoEngage.initialiseDefaultInstance(` on Android, `MoEngageInitializer.sharedInstance()` or a `MoEngage.sharedInstance.initializeDefault` call on iOS; or `react-native-expo-moengage` in the app config `plugins` | Add the **MoEngage** steps. |
 | RN-12 | WebEngage Podfile flag | fail | webengage | with React Native 0.75+ and `react-native-webengage`: `WEBENGAGE_DISABLE_SPM` at the top of `ios/Podfile` | Add the **WebEngage** step. |
 | RN-13 | iOS debug deeplink scheme | warn | all | `digia-engage` in `CFBundleURLSchemes` | Add **Debug deeplink**. |
 | RN-15 | MoEngage Glide | warn | moengage | `com.github.bumptech.glide:glide` in `android/app/build.gradle(.kts)` | Add Glide from the **MoEngage** step. |
 | RN-18 | App events sent | fail | digia, dmc | `Digia.trackEvent(` in the analytics wrapper or next to each analytics event call; with no analytics, at least one | Add **Events**. |
-| RN-19 | User attributes sent | warn | digia, dmc | `Digia.setUserAttributes(` | Add **User attributes**. |
+| RN-19 | User attributes sent | warn | all | `Digia.setUserAttributes(` | Add **User attributes**. |
 | RN-20 | Selected tab anchored | warn | all | each `tabBarIcon` returns a `DigiaAnchorView` around both its focused and unfocused icon | Wrap the icon as **Anchors and slots** says. |
-| RN-21 | Digia spec repo | fail | all | Expo: `@digia-engage/core` in `app.json` `plugins`; React Native CLI: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at the top of `ios/Podfile` | Add the step from **Dependencies** and run `pod install --repo-update`. |
+| RN-21 | Digia spec repo | fail | all | Expo: `@digia-engage/core`, or a local plugin that adds the spec repo `source` line (such as `withDigiaPodspecsSource`), in `plugins` of `app.json` or `app.config.(ts\|js)`; React Native CLI: `digia-podspecs.git` and `cdn.cocoapods.org` `source` lines at the top of `ios/Podfile` | Add the step from **Dependencies** and run `pod install --repo-update`. |
 | RN-22 | User hash passed | fail | gamification | `Digia.setUserId(` with `{ userHash` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | RN-23 | Rewards entry | warn | gamification | `Digia.openRewards(` | Add the rewards entry from **Gamification**. |
+| RN-25 | App splash hands over | warn | all | if the app calls a hide call from **Launch splash**: `Digia.splash.beginAppLoading(`, and the hide call both when `isSplashShowing` is true and when it is false | Add the handover from **Launch splash**. |
+| RN-26 | First Activity is a `ComponentActivity` | warn | all | the Activity with the `MAIN`/`LAUNCHER` intent filter in `android/app/src/main/AndroidManifest.xml` extends `ReactActivity` or another `ComponentActivity`, or calls `finish()` in `onCreate` | Tell the user the launch splash is skipped on that Activity. |
+| RN-27 | CEP inline content cleared on logout | warn | clevertap, moengage, webengage | `Digia.clearAllInlineContent(` next to `Digia.clearUserId(` | Add it as **Identity** says. |
+| RN-28 | `react-native-svg` in the app | fail | all | `react-native-svg` in the app's `package.json`; one installed version (`npm ls react-native-svg`) | Install it as **Dependencies** says. |
 | RN-24 | Core has gamification | fail | gamification | `@digia-engage/core` at the **Gamification** floor in `package.json` | Raise it with consent. |

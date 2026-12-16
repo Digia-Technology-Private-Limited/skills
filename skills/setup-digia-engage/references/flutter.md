@@ -5,7 +5,7 @@ behaviour and the version floors: read it first.
 
 ## Dependencies
 
-`flutter pub add digia_engage:^2.4.1 <CEP packages>`, with the CEP packages:
+`flutter pub add digia_engage:^2.5.2 <CEP packages>`, with the CEP packages:
 
 | CEP | CEP packages |
 |---|---|
@@ -52,6 +52,10 @@ end
 `flutter build ios` shows the deployment target error only as a warning. It then prints
 "Encountered error while building for simulator".
 
+Android: set `minSdk` to 24 or more in `android/app/build.gradle(.kts)` (the **Build target** in
+[shared.md](shared.md#version-floors)). `flutter.minSdkVersion` depends on the Flutter version, so
+write the number when it would be lower.
+
 If the app already has the CEP SDK, leave it out of the command, so its version stays. The Digia
 plugins do not support the next major CEP SDK version (`clevertap_plugin` 4, `moengage_flutter` 11,
 `webengage_flutter` 2). If the app uses one, tell the user that the plugin needs the range in the
@@ -68,24 +72,30 @@ Imports:
 
 ## Initialize and register
 
-In `main`, before `runApp`. Start the CEP first. Then start Digia and register the plugin on the
-next line. `register` works on either side of `initialize`, but before it the SDK logs a
-misleading `register() ignored` error:
+In `main`: `await Digia.prepareSplash()`, then `runApp`, then start Digia and register the plugin
+on the next line. Start the CEP before the Digia lines; where the app already starts it, before
+`runApp`, is fine. `register` works on either side of `initialize`, but before
+it the SDK logs a misleading `register() ignored` error:
 
 ```dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final digiaReady = Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));
-  Digia.register(DigiaCleverTapPlugin());
-  await digiaReady;
+  // Digia Engage: shows a cached launch splash in the first frame. Reads a small cached entry
+  // (no network) and never waits more than about 300 ms.
+  await Digia.prepareSplash();
   runApp(const MyApp());
+  // Digia Engage: starts after runApp so a slow network never delays the first frame.
+  Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));
+  Digia.register(DigiaCleverTapPlugin());
 }
 ```
 
-With `digia`, call only `await Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));`.
+With `digia`, call only `Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));` after `runApp`.
 
-Awaiting `initialize` delays startup until it returns. To not wait, use
-`unawaited(digiaReady);` with `import 'dart:async';`.
+Do not await `initialize` before `runApp`: it can hold the first frame for up to 2 seconds. An app
+that already starts other SDKs before `runApp` keeps them there; only the Digia lines move. If the
+app calls `SharedPreferences.setPrefix`, keep it before `prepareSplash`: after it, `setPrefix`
+throws a `StateError` and `main` stops before `runApp`.
 
 | CEP | Register call |
 |---|---|
@@ -100,9 +110,10 @@ instance to the plugin. You also start MoEngage natively (**CEP native steps**).
 ```dart
 final moEngage = MoEngageFlutter('YOUR_MOENGAGE_APP_ID');
 moEngage.initialise();
-final digiaReady = Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));
+await Digia.prepareSplash();
+runApp(const MyApp());
+Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));
 Digia.register(MoEngagePlugin(instance: moEngage));
-await digiaReady;
 ```
 
 A second `register` replaces the first.
@@ -126,7 +137,48 @@ root navigator key to `DigiaHost` too, so the SDK shows nudges above the shell.
 The observer reports `route.settings.name`. Give each route a `name`. For tabs in one route, call
 `Digia.setCurrentScreen('tab_name')` on tab change.
 
-Mount one `DigiaHost`. Two hosts show each nudge twice.
+Mount one `DigiaHost`. Two hosts show each nudge twice. The launch splash also draws inside
+`DigiaHost`: without it, no splash shows.
+
+## Launch splash
+
+[shared.md](shared.md#launch-splash) holds the behaviour. `prepareSplash` in **Initialize and
+register** is all a plain app needs.
+
+If the app uses `flutter_native_splash` with `FlutterNativeSplash.preserve`, hand over with
+`beginAppLoading`, and remove the native splash on every path. Keep the app's own loading code
+where it is; this shows the order:
+
+```dart
+Future<void> main() async {
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: binding);
+
+  await Digia.prepareSplash();
+  // Digia Engage: hands the native splash over to Digia's launch splash when one shows.
+  final loading = Digia.splash.beginAppLoading(maxWait: 5);
+  final handedOver = loading.isSplashShowing;
+  if (handedOver) FlutterNativeSplash.remove();
+
+  runApp(const MyApp());
+  Digia.initialize(DigiaConfig(apiKey: 'digia_xxx'));
+
+  try {
+    await loadSettings(); // the app's existing start-up work
+  } finally {
+    loading.finish();
+    if (!handedOver) FlutterNativeSplash.remove();
+  }
+}
+```
+
+If `FlutterNativeSplash.remove()` is called somewhere else (for example in the first screen's
+`initState`), keep it there, and skip it when `handedOver` is true. Call `remove()` once per
+launch: a second call can trip a debug assertion.
+
+`maxWait` is in seconds (default and most 10). An app that sets orientations with
+`SystemChrome.setPreferredOrientations` in `main` on iOS should set them again in
+`Digia.splash.onDismissed`: the splash restores the `Info.plist` orientations when it leaves.
 
 ## Anchors and slots
 
@@ -164,6 +216,7 @@ SingleChildScrollView(
 ```dart
 await Digia.setUserId(user.id);   // login
 await Digia.clearUserId();        // logout
+Digia.clearAllInlineContent();    // logout, with a CEP
 ```
 
 MoEngage: `moEngage.identifyUser(user.id)`
@@ -388,12 +441,17 @@ floor** there.
 |---|---|---|---|---|---|
 | FL-01 | Core package added | fail | all | `digia_engage:` at the **Core** floor in `pubspec.yaml` | Missing: run **Dependencies**. Below the floor: raise it with consent. |
 | FL-02 | CEP plugin and CEP SDK added | fail | clevertap, moengage, webengage | both packages from **Dependencies** in `pubspec.yaml` | Add the pair. |
-| FL-03 | `initialize` started and plugin registered before `runApp` | fail | all | `Digia.initialize(` and `Digia.register(` (if any) in `main`, or in a function `main` calls, both before `runApp(`; `register` on either side of `initialize` | Use the order in **Initialize and register**. |
+| FL-03 | `initialize` started and plugin registered in `main` | fail | all | `Digia.initialize(` and `Digia.register(` (if any) in `main`, or in a function `main` calls; `register` on either side of `initialize` | Use the order in **Initialize and register**. |
+| FL-23 | Launch splash prepared | warn | all | `await Digia.prepareSplash()` in `main` before `runApp(`, with `digia_engage:` at the **Launch splash** floor | Add it as **Initialize and register** says. Below the floor: raise it with consent. |
+| FL-24 | First frame not held by `initialize` | warn | all | no `await` on `Digia.initialize(` before `runApp(` | Start `initialize` after `runApp`, as **Initialize and register** says. |
+| FL-25 | `setPrefix` before `prepareSplash` | fail | all | if `SharedPreferences.setPrefix(` is called, it runs before `Digia.prepareSplash(` | Move `setPrefix` before `prepareSplash`. |
+| FL-26 | Native splash hands over | warn | all | if `FlutterNativeSplash.preserve(` is called: `Digia.splash.beginAppLoading(`, and `FlutterNativeSplash.remove(` both when `isSplashShowing` is true and when it is false | Add the handover from **Launch splash**. |
+| FL-27 | Android `minSdk` | fail | all | `minSdk` in `android/app/build.gradle(.kts)` at the **Build target** floor; `flutter.minSdkVersion`: `warn`, its value depends on the Flutter version | Set it as **Dependencies** says. |
 | FL-04 | Real API key | fail | all | `apiKey:` value is not `digia_xxx` | Put the key from the Digia dashboard. |
 | FL-05 | One plugin registered | fail | clevertap, moengage, webengage | exactly one `Digia.register(` | Add the call from **Initialize and register**. |
 | FL-15 | No stray plugin | fail | digia | no `Digia.register(` | Remove the call, or ask the user which CEP to use. |
 | FL-16 | App events sent | fail | digia, dmc | `Digia.trackEvent(` in the analytics wrapper or next to each analytics event call; with no analytics, at least one | Add **Events**. |
-| FL-17 | User attributes sent | warn | digia, dmc | `Digia.setUserAttributes(` | Add **User attributes**. |
+| FL-17 | User attributes sent | warn | all | `Digia.setUserAttributes(` | Add **User attributes**. |
 | FL-18 | Selected tab anchored | warn | all | each bottom navigation item with a `DigiaAnchor` on `icon` and an `activeIcon` or `selectedIcon` has the same `anchorKey` on both | Wrap the active icon as **Anchors and slots** says. |
 | FL-06 | One `DigiaHost` in the app builder | fail | all | exactly one `DigiaHost(`, inside `builder:` | Add **Host and screen tracking**. |
 | FL-07 | Screen tracking | fail | all | `DigiaNavigatorObserver()` in `navigatorObservers` or GoRouter `observers`, or `Digia.setCurrentScreen(` | Add the observer. |
@@ -407,4 +465,5 @@ floor** there.
 | FL-19 | User hash passed | fail | gamification | `Digia.setUserId(` with `userHash:` | Add **User hash**. If the server does not send a hash yet, tell the user. |
 | FL-20 | Rewards entry | warn | gamification | `Digia.openRewards` | Add the rewards entry from **Gamification**. |
 | FL-21 | Core has gamification | fail | gamification | `digia_engage:` at the **Gamification** floor in `pubspec.yaml` | Raise it with consent. |
+| FL-28 | CEP inline content cleared on logout | warn | clevertap, moengage, webengage | `Digia.clearAllInlineContent(` next to `Digia.clearUserId(` | Add it as **Identity** says. |
 | FL-22 | Flutter and Dart floor | fail | all | `flutter --version` meets the **Toolchain** floor. Without Flutter installed: the `environment:` `flutter:` lower bound in `pubspec.yaml` meets it, else `warn`. An app `sdk:` lower bound below the Dart floor is fine: pub checks the installed SDK | Tell the user to upgrade Flutter; `flutter pub get` fails below the floor. |
