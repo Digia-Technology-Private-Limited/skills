@@ -247,7 +247,33 @@ when the app has that package. Otherwise use the MoEngage native SDK, which the 
 
 ### WebEngage
 
-Keep the app's WebEngage setup. The plugin needs no `AppDelegate` or `MainApplication` change.
+Android: keep the app's WebEngage setup. The plugin needs no `MainApplication` change.
+
+iOS: pass Digia's delegate where the app starts WebEngage in `AppDelegate.swift`. Without it,
+WebEngage renders Digia campaigns itself and users see a grey, empty screen.
+
+```swift
+import WebEngage
+import DigiaEngageWebEngage
+
+// Inside application(_:didFinishLaunchingWithOptions:), before the return:
+WebEngage.sharedInstance().application(
+    application,
+    didFinishLaunchingWithOptions: launchOptions,
+    notificationDelegate: DigiaWebEngagePlugin.notificationDelegate
+)
+```
+
+- Start WebEngage once. Replace `weBridge.autoRegister(...)` or `notificationDelegate: weBridge`
+  from `react-native-webengage`; do not add a second start.
+- Keep push: if the app used that bridge, set
+  `WebEngage.sharedInstance().pushNotificationDelegate = weBridge` before the call.
+- WebEngage accepts one in-app delegate, so the in-app JS callbacks of `react-native-webengage`
+  (prepared, shown, clicked, dismissed) stop on iOS. If the app uses them, tell the user first.
+- Upgrade from plugin 1.x: `WEDigiaSuppressProxy` is gone; replace it and its
+  `import DigiaWebEngage`.
+- Expo: make the change with a config plugin, because prebuild regenerates `AppDelegate.swift`.
+
 On React Native 0.75 or later, if the app uses `react-native-webengage`, add this line at the top
 of `ios/Podfile`:
 
@@ -388,6 +414,7 @@ floor** there.
 | RN-10 | CleverTap native setup | fail | clevertap | `ActivityLifecycleCallback.register` (or `MainApplication` extends `CleverTapApplication`) and `prepareCleverTapCustomTemplates()` in `MainApplication`; `prepareCleverTapCustomTemplates()` before `CleverTap.autoIntegrate` in `AppDelegate`; account ID on both platforms | Add the **CleverTap** steps. |
 | RN-11 | MoEngage started | fail | moengage | a MoEngage start on each platform: `MoEInitializer.initializeDefaultInstance(` or `MoEngage.initialiseDefaultInstance(` on Android, `MoEngageInitializer.sharedInstance()` or a `MoEngage.sharedInstance.initializeDefault` call on iOS; or `react-native-expo-moengage` in the app config `plugins` | Add the **MoEngage** steps. |
 | RN-12 | WebEngage Podfile flag | fail | webengage | with React Native 0.75+ and `react-native-webengage`: `WEBENGAGE_DISABLE_SPM` at the top of `ios/Podfile` | Add the **WebEngage** step. |
+| RN-29 | WebEngage iOS delegate | fail | webengage | `DigiaWebEngagePlugin.notificationDelegate` passed in the only WebEngage start in `AppDelegate`, or added by an Expo config plugin | Add the **WebEngage** step. |
 | RN-13 | iOS debug deeplink scheme | warn | all | `digia-engage` in `CFBundleURLSchemes` | Add **Debug deeplink**. |
 | RN-15 | MoEngage Glide | warn | moengage | `com.github.bumptech.glide:glide` in `android/app/build.gradle(.kts)` | Add Glide from the **MoEngage** step. |
 | RN-18 | App events sent | fail | digia, dmc | `Digia.trackEvent(` in the analytics wrapper or next to each analytics event call; with no analytics, at least one | Add **Events**. |
