@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.3
+
+React Native:
+
+- The WebEngage iOS delegate step now covers an Objective-C `AppDelegate.mm`, through a small Swift
+  helper. RN-29 accepts the helper.
+
 ## 1.8.2
 
 React Native:
