@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.2
+
+React Native:
+
+- Fix: the skill said WebEngage needs no `AppDelegate` change. iOS must pass
+  `DigiaWebEngagePlugin.notificationDelegate` to WebEngage, or Digia campaigns show as a grey,
+  empty screen. New rule RN-29.
+
 ## 1.8.1
 
 Fixes from an audit of the React Native, Android and iOS references against the docs and the
